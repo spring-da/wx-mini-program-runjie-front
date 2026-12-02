@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "看案例与布料",
+  "enablePullDownRefresh": true,
+  "onReachBottomDistance": 160,
+  "usingComponents": {
+    "bottom-sheet": "/components/bottom-sheet/bottom-sheet",
+    "empty-state": "/components/empty-state/empty-state",
+    "content-card": "/components/content-card/content-card"
+  }
+}

@@ -1,0 +1,78 @@
+@import '../../styles/workbench.wxss';
+
+.reply-customer {
+  background: #eff2e9;
+  border-color: #dee5d6;
+}
+.reply-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 600;
+}
+.reply-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 13px 0;
+  color: var(--sage);
+  font-size: 15px;
+}
+.contact-icon {
+  width: 17px;
+  height: 17px;
+}
+.follow-up-actions {
+  margin-top: 12px;
+}
+.follow-up-reset {
+  margin-top: 8px;
+}
+.reply-message,
+.reply-photos {
+  margin-top: 8px;
+}
+.reply-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+button.reply-photo {
+  width: 100% !important;
+  padding: 0;
+  background: #eeeae1;
+  overflow: hidden;
+}
+.reply-photo-image {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.manage-field .reply-input {
+  height: 118px;
+}
+.reply-visibility,
+.reply-error {
+  margin: 8px 0;
+}
+.reply-entry + .reply-entry {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.manage-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  background: var(--field-focus-fill);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.manage-location-copy {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,407 @@
+<view
+  class="page screen-page consult-page {{compact ? 'screen-compact' : ''}} {{viewportHeight >= 620 ? 'consult-roomy' : ''}}"
+>
+  <view wx:if="{{successId}}" class="submitted">
+    <view class="submitted-symbol"
+      ><image class="submitted-icon" src="/assets/icons/check.svg"
+    /></view>
+    <view class="submitted-title">需求已提交</view>
+    <view class="submitted-description">
+      <view>闰姐会按您留下的电话联系，文字回复可在「我的咨询」查看。</view>
+      <view wx:if="{{settings.replyWindow}}">预计回复 · {{settings.replyWindow}}</view>
+    </view>
+    <button
+      hover-class="press-feedback"
+      hover-start-time="0"
+      hover-stay-time="100"
+      size="mini"
+      class="primary"
+      bindtap="viewOrder"
+    >
+      查看我的需求
+    </button>
+    <button
+      hover-class="press-feedback"
+      hover-start-time="0"
+      hover-stay-time="100"
+      size="mini"
+      wx:if="{{settings.phone}}"
+      class="outline"
+      bindtap="phone"
+    >
+      电话联系闰姐
+    </button>
+    <button
+      hover-class="press-feedback"
+      hover-start-time="0"
+      hover-stay-time="100"
+      size="mini"
+      class="link"
+      bindtap="again"
+    >
+      再留一个需求
+    </button>
+  </view>
+  <block wx:else>
+    <scroll-view class="consult-scroll" scroll-y enhanced show-scrollbar="{{false}}"
+      scroll-into-view="{{invalidField ? 'consult-' + invalidField : ''}}">
+      <view class="consult-content">
+        <view class="screen-heading">
+          <view class="screen-title">聊聊您想换的沙发套</view>
+          <view class="screen-description">闰姐会电话联系，文字回复可在「我的咨询」查看。</view>
+        </view>
+        <view wx:if="{{settings.bookingStatus === 'paused'}}" class="error inline-notice">
+          <text>{{retryPending ? '可重试确认上次提交' : '暂时不接收线上留言'}}</text>
+          <button
+            hover-class="press-feedback"
+            hover-start-time="0"
+            hover-stay-time="100"
+            size="mini"
+            class="link"
+            bindtap="phone"
+            wx:if="{{settings.phone}}"
+          >
+            电话咨询
+          </button>
+        </view>
+        <view wx:if="{{reference.id}}" class="reference-row">
+          <text>参考款式</text><view>{{reference.title}}</view>
+          <button
+            hover-class="press-feedback"
+            hover-start-time="0"
+            hover-stay-time="100"
+            size="mini"
+            class="link"
+            bindtap="clearReference"
+            disabled="{{retryPending}}"
+          >
+            清除
+          </button>
+        </view>
+        <view class="consult-panel contact-fields">
+          <view class="form-section-heading">
+            <text class="form-section-title">联系信息</text>
+            <text class="form-section-meta">仅本人和店主可见</text>
+          </view>
+          <view class="contact-grid">
+            <view id="consult-name" class="contact-field {{invalidField === 'name' ? 'is-invalid' : ''}}">
+              <label class="contact-label" for="consult-name-input">称呼<text class="required"> *</text></label>
+              <input
+                id="consult-name-input"
+                class="row-input field-control {{focusedField === 'name' ? 'field-active' : ''}} {{invalidField === 'name' ? 'field-invalid' : ''}}"
+                value="{{form.name}}"
+                data-field="name"
+                bindinput="input"
+                bindfocus="focusField"
+                bindblur="blurField"
+                placeholder="怎么称呼"
+                placeholder-class="field-placeholder"
+                maxlength="30"
+                disabled="{{retryPending}}"
+                cursor-spacing="24"
+                aria-label="称呼，必填"
+              />
+            </view>
+            <view id="consult-phone" class="contact-field {{invalidField === 'phone' ? 'is-invalid' : ''}}">
+              <label class="contact-label" for="consult-phone-input">联系电话<text class="required"> *</text></label>
+              <input
+                id="consult-phone-input"
+                class="row-input field-control {{focusedField === 'phone' ? 'field-active' : ''}} {{invalidField === 'phone' ? 'field-invalid' : ''}}"
+                type="text"
+                value="{{form.phone}}"
+                data-field="phone"
+                bindinput="input"
+                bindfocus="focusField"
+                bindblur="blurField"
+                placeholder="填写电话号码"
+                placeholder-class="field-placeholder"
+                maxlength="24"
+                disabled="{{retryPending}}"
+                cursor-spacing="24"
+                aria-label="联系电话，必填"
+              />
+            </view>
+          </view>
+        </view>
+        <view id="consult-village" class="consult-panel location-panel {{invalidField === 'village' ? 'is-invalid' : ''}}">
+          <view class="form-section-heading location-heading">
+            <view class="location-heading-copy">
+              <text class="form-section-title">服务位置</text><text class="required"> *</text>
+              <view class="form-section-meta">{{form.location ? '已选地图位置' : '手填或选点，任选其一'}}</view>
+            </view>
+            <button size="mini" class="choose-map" bindtap="chooseLocation" hover-class="press-feedback"
+              aria-label="{{form.location ? '重新选择地图位置' : '在地图上选择位置'}}"
+              disabled="{{choosingLocation || submitting || retryPending}}">
+              <image class="choose-map-icon" src="/assets/icons/location.svg" aria-hidden="true" />
+              <text>{{choosingLocation ? '打开中' : form.location ? '重新选点' : '地图选点'}}</text>
+            </button>
+          </view>
+          <view wx:if="{{form.location}}" class="chosen-map">
+            <button size="mini" class="location-summary" bindtap="openLocationDetails" hover-class="press-feedback"
+              aria-label="查看所选位置，{{form.location.name || form.location.address}}">
+              <image class="choose-map-icon" src="/assets/icons/location.svg" aria-hidden="true" />
+              <text class="location-name">{{form.location.name || form.location.address}}</text>
+              <text class="location-details-link">详情 ›</text>
+            </button>
+            <button size="mini" class="link" bindtap="clearLocation" disabled="{{choosingLocation || submitting || retryPending}}">移除</button>
+          </view>
+          <input wx:else
+            class="row-input field-control {{focusedField === 'village' ? 'field-active' : ''}} {{invalidField === 'village' ? 'field-invalid' : ''}}"
+            value="{{form.village}}"
+            data-field="village"
+            bindinput="input"
+            bindfocus="focusField"
+            bindblur="blurField"
+            placeholder="填写所在乡镇或村庄"
+            placeholder-class="field-placeholder"
+            maxlength="100"
+            disabled="{{retryPending}}"
+            cursor-spacing="24"
+            aria-label="手填所在村镇，也可使用地图选点"
+          />
+          <view wx:if="{{locationError}}" class="map-error" aria-role="alert">{{locationError}}</view>
+        </view>
+        <view wx:if="{{bookingNotice}}" class="booking-message" aria-role="status">{{bookingNotice}}</view>
+      </view>
+    </scroll-view>
+    <view class="consult-footer">
+      <view class="consult-extras">
+        <button
+          size="mini"
+          class="extra-entry"
+          bindtap="openPhotos"
+          disabled="{{uploading || submitting}}"
+          hover-class="press-feedback"
+        >
+          <view class="extra-heading"
+            ><image src="/assets/icons/camera.svg" aria-hidden="true" /><text>沙发照片</text
+            ><text class="extra-arrow">›</text></view
+          >
+          <view class="extra-summary"
+            >{{uploading ? '正在上传…' : draftPhotosLoading ? '正在恢复草稿照片…' :
+            draftPhotoError ? '草稿照片暂未加载' : draftPhotoCount ? '已添加 ' + draftPhotoCount + ' 张 · 管理'
+            : '选填 · 沙发实拍'}}</view
+          >
+        </button>
+        <button
+          size="mini"
+          class="extra-entry"
+          bindtap="openPreferences"
+          disabled="{{retryPending}}"
+          hover-class="press-feedback"
+          aria-label="需求说明，{{preferenceSummary}}"
+        >
+          <view class="extra-heading"
+            ><image src="/assets/icons/fabric.svg" aria-hidden="true" /><text>需求说明</text
+            ><text class="extra-arrow">›</text></view
+          >
+          <view class="extra-summary"
+            >{{preferenceSummary === '类型、颜色或想咨询的问题' ? '选填 · 颜色、款式' :
+            preferenceSummary}}</view
+          >
+        </button>
+      </view>
+      <view wx:if="{{error}}" class="submit-error" aria-live="polite">{{error}}</view>
+      <view wx:elif="{{retryPending && !submitting}}" class="submit-note">请先确认上次提交结果。</view>
+      <view class="consult-submit-row">
+        <checkbox-group class="consent-control" bindchange="agreement">
+          <label class="privacy-row">
+            <checkbox value="agree" checked="{{accepted}}" color="#A64C2C" />
+            <text>同意</text
+            ><text class="dialog-link" catchtap="privacy">《隐私说明》</text>
+          </label>
+        </checkbox-group>
+        <button
+          hover-class="press-feedback"
+          hover-start-time="0"
+          hover-stay-time="100"
+          size="mini"
+          class="primary submit-button"
+          loading="{{submitting}}"
+          disabled="{{submitting || uploading || choosingLocation || (settings.bookingStatus === 'paused' && !retryPending)}}"
+          bindtap="submit"
+        >
+          {{submitting ? '正在提交…' : retryPending ? '重试确认提交' : '提交需求'}}
+        </button>
+      </view>
+    </view>
+  </block>
+  <view class="page-overlays">
+    <bottom-sheet visible="{{locationDetailsOpen}}" title="地图位置" body-height="{{220}}" footer="{{true}}" bind:close="closeLocationDetails">
+      <view class="location-sheet-name">{{form.location.name || '已选位置'}}</view>
+      <view wx:if="{{form.location.address && form.location.address !== form.location.name}}" class="location-sheet-address">{{form.location.address}}</view>
+      <view class="location-sheet-field">
+        <label class="contact-label" for="consult-extra-village">补充村镇（选填）</label>
+        <input id="consult-extra-village" class="row-input field-control" value="{{form.village}}" data-field="village"
+          bindinput="input" bindblur="blurField" placeholder="填写所在乡镇或村庄" placeholder-class="field-placeholder"
+          maxlength="100" cursor-spacing="24" disabled="{{retryPending || submitting}}" aria-label="补充村镇，选填" />
+      </view>
+      <view slot="footer" class="sheet-actions">
+        <button size="mini" class="primary" bindtap="closeLocationDetails">完成</button>
+      </view>
+    </bottom-sheet>
+    <bottom-sheet
+      visible="{{photosOpen}}"
+      title="沙发照片"
+      body-height="{{280}}"
+      footer="{{true}}"
+      bind:close="closePhotos"
+    >
+      <view class="sheet-note photo-guidance">先拍一张沙发全景，再拍侧面和转角。也可补拍扶手或坐垫，最多 {{photoLimit}} 张。</view>
+      <view wx:if="{{draftPhotosLoading}}" class="sheet-copy">正在恢复草稿照片…</view>
+      <view wx:elif="{{draftPhotoError}}" class="sheet-copy">{{draftPhotoError}}</view>
+      <view wx:elif="{{images.length}}" class="photo-grid">
+        <view wx:for="{{images}}" wx:key="id" class="photo-item">
+          <image
+            class="photo"
+            src="{{item.localPath || item.previewPath}}"
+            mode="aspectFill"
+            data-index="{{index}}"
+            bindtap="photo"
+            aria-label="预览第{{index + 1}}张沙发照片"
+          />
+          <button
+            hover-class="press-feedback"
+            hover-start-time="0"
+            hover-stay-time="100"
+            size="mini"
+            class="remove"
+            data-index="{{index}}"
+            bindtap="remove"
+            disabled="{{retryPending}}"
+            aria-label="移除第{{index + 1}}张照片"
+          >
+            ×
+          </button>
+        </view>
+      </view>
+      <view wx:else class="sheet-copy">可以先添加照片，也可以直接提交文字需求。</view>
+      <view slot="footer" class="sheet-actions">
+        <button wx:if="{{draftPhotoError && !retryPending}}" class="secondary" size="mini" bindtap="clearDraftPhotos">移除草稿照片</button>
+        <button wx:if="{{draftPhotoError}}" class="primary" size="mini" bindtap="loadDraftPhotos">重试加载</button>
+        <button
+          hover-class="press-feedback"
+          hover-start-time="0"
+          hover-stay-time="100"
+          wx:if="{{!draftPhotoError && images.length < photoLimit}}"
+          size="mini"
+          class="secondary"
+          bindtap="photos"
+          disabled="{{uploading || draftPhotosLoading || retryPending}}"
+        >
+          添加照片
+        </button>
+        <button
+          wx:if="{{!draftPhotoError}}"
+          hover-class="press-feedback"
+          hover-start-time="0"
+          hover-stay-time="100"
+          size="mini"
+          class="primary"
+          bindtap="closePhotos"
+        >
+          完成（{{images.length}}/{{photoLimit}}）
+        </button>
+      </view>
+    </bottom-sheet>
+    <bottom-sheet
+      visible="{{preferencesOpen}}"
+      title="说说您的想法"
+      body-height="{{340}}"
+      footer="{{true}}"
+      bind:close="closePreferences"
+    >
+      <view class="field">
+        <text class="label">沙发类型</text>
+        <picker range="{{types}}" value="{{preferenceTypeIndex}}" bindchange="preferenceType">
+          <view class="picker between">
+            <text>{{preferenceDraft.sofaType}}</text>
+            <text>⌄</text>
+          </view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="label">颜色、款式或制作要求</text>
+        <textarea
+          fixed="{{true}}"
+          class="textarea"
+          placeholder-class="field-placeholder"
+          value="{{preferenceDraft.needs}}"
+          bindinput="preferenceInput"
+          maxlength="1000"
+          placeholder="想换什么颜色，做几件，或保留原样式…"
+        />
+      </view>
+      <view slot="footer" class="sheet-actions">
+        <button
+          hover-class="press-feedback"
+          hover-start-time="0"
+          hover-stay-time="100"
+          size="mini"
+          class="secondary"
+          bindtap="closePreferences"
+        >
+          取消
+        </button>
+        <button
+          hover-class="press-feedback"
+          hover-start-time="0"
+          hover-stay-time="100"
+          size="mini"
+          class="primary"
+          bindtap="savePreferences"
+        >
+          保存
+        </button>
+      </view>
+    </bottom-sheet>
+    <bottom-sheet
+      visible="{{privacySheet}}"
+      title="信息使用说明"
+      body-height="{{224}}"
+      footer="{{true}}"
+      bind:close="closePrivacy"
+    >
+      <view class="sheet-copy"
+        >称呼、电话、村镇、自愿选择的地图位置和上传的照片，用于了解需求、联系回复及确认服务范围。</view
+      >
+      <view class="sheet-note">
+        咨询记录、地图位置和照片仅本人和授权经营者可查看。未经另行同意，不会将咨询照片直接公开为案例。
+      </view>
+      <view class="sheet-note">您可以手填村镇，也可以不上传照片。</view>
+      <button
+        hover-class="press-feedback"
+        hover-start-time="0"
+        hover-stay-time="100"
+        size="mini"
+        class="link"
+        bindtap="fullPrivacy"
+      >
+        查看完整隐私说明 ›
+      </button>
+      <view slot="footer" class="sheet-actions">
+        <button
+          hover-class="press-feedback"
+          hover-start-time="0"
+          hover-stay-time="100"
+          size="mini"
+          class="secondary"
+          bindtap="closePrivacy"
+        >
+          暂不继续
+        </button>
+        <button
+          hover-class="press-feedback"
+          hover-start-time="0"
+          hover-stay-time="100"
+          size="mini"
+          class="primary"
+          bindtap="agreePrivacy"
+        >
+          {{privacyAction === 'upload' ? '同意并选照片' : privacyAction === 'location' ? '同意并选位置' : privacyAction === 'submit' ? '同意并提交'
+          : '同意'}}
+        </button>
+      </view>
+    </bottom-sheet>
+  </view>
+</view>

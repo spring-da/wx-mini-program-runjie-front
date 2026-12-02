@@ -1,0 +1,354 @@
+/* Mobile task hierarchy and explicit native-button sizing. */
+page {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 30rpx;
+  line-height: 1.5;
+}
+.page {
+  padding: 24rpx 28rpx 44rpx;
+}
+.title {
+  font-size: 38rpx;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.editorial-title {
+  font-family: inherit;
+  letter-spacing: 0;
+}
+.subtitle {
+  font-size: 32rpx;
+  line-height: 1.4;
+}
+.eyebrow {
+  font-size: 24rpx;
+  letter-spacing: 0;
+}
+.section {
+  margin-top: 28rpx;
+}
+.page-heading {
+  margin-bottom: 24rpx;
+}
+.page-heading .title {
+  margin-top: 0;
+}
+.page-heading .muted {
+  font-size: 26rpx;
+  margin-top: 8rpx;
+}
+.card {
+  padding: 24rpx;
+  border-radius: 18rpx;
+  box-shadow: none;
+}
+.section-heading {
+  align-items: center;
+  margin-bottom: 16rpx;
+  gap: 12rpx;
+}
+.section-heading .subtitle {
+  margin-top: 0;
+}
+.section-index {
+  font-family: inherit;
+  font-size: 24rpx;
+  letter-spacing: 0;
+}
+.badge {
+  font-size: 23rpx;
+  padding: 5rpx 12rpx;
+}
+.note {
+  font-size: 26rpx;
+  padding: 18rpx 20rpx;
+}
+.small {
+  font-size: 26rpx;
+}
+.tiny {
+  font-size: 23rpx;
+}
+.muted {
+  color: #706b61;
+}
+.stack {
+  gap: 20rpx;
+}
+/* The native SDK gives default buttons a fixed width; all sizes are intentional. */
+button,
+button[size='default'],
+button[size='mini'] {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  margin: 0 !important;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 30rpx;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  border-radius: 14rpx;
+  padding: 0 24rpx;
+  line-height: 1.4;
+  min-height: 44px;
+}
+button.primary,
+button.secondary,
+button.outline,
+button.danger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  width: 100% !important;
+  height: 88rpx;
+  min-height: 44px;
+  line-height: 1.4;
+  padding: 0 24rpx;
+  box-shadow: none;
+}
+button.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-height: 44px;
+  line-height: 1.4;
+  padding: 0 8rpx;
+  font-size: 26rpx;
+  flex: 0 0 auto;
+  background: transparent;
+}
+button.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  flex: 0 0 auto;
+  height: 44px;
+  min-height: 44px;
+  line-height: 1.4;
+  padding: 0 20rpx;
+  font-size: 27rpx;
+}
+button.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0%;
+  width: 0 !important;
+  height: 44px;
+  min-height: 44px;
+  line-height: 1.4;
+  padding: 0 12rpx;
+  font-size: 30rpx;
+  border-radius: 12rpx;
+}
+.tabs {
+  padding: 4rpx;
+  gap: 4rpx;
+  margin-bottom: 16rpx;
+  border-radius: 16rpx;
+}
+.tab.active {
+  box-shadow: none;
+}
+.actions > button,
+.fixed-action > button {
+  width: 0 !important;
+  flex: 1 1 0%;
+  min-width: 0 !important;
+}
+.fixed-action {
+  padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
+  gap: 16rpx;
+}
+.round-link {
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px;
+}
+.input,
+.textarea,
+.picker {
+  border-radius: 12rpx;
+  padding: 20rpx;
+  font-size: 30rpx;
+}
+.input {
+  height: 88rpx;
+  min-height: 44px;
+}
+.textarea {
+  height: 168rpx;
+}
+.field {
+  margin-bottom: 22rpx;
+}
+.label {
+  font-size: 28rpx;
+  margin-bottom: 10rpx;
+}
+.help {
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+.photo-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14rpx;
+}
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20rpx 16rpx;
+}
+.photo {
+  height: 160rpx;
+  border-radius: 12rpx;
+}
+button.photo-add {
+  width: 100% !important;
+  height: 160rpx;
+  min-height: 80px;
+  padding: 8rpx;
+  white-space: normal;
+  border-radius: 12rpx;
+}
+button.remove {
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px;
+  line-height: 44px;
+  padding: 0;
+  font-size: 30rpx;
+}
+.compact-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  min-height: 44px;
+}
+.compact-heading > text {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.compact-heading .link {
+  font-size: 25rpx;
+  color: #706b61;
+}
+.empty-inline {
+  padding: 26rpx 24rpx;
+  border-radius: 16rpx;
+  background: #eeefe6;
+}
+.empty-inline-title {
+  font-size: 29rpx;
+  font-weight: 500;
+}
+.empty-inline-description {
+  font-size: 25rpx;
+  color: #706b61;
+  line-height: 1.6;
+  margin-top: 8rpx;
+}
+.sheet-actions {
+  display: flex;
+  gap: 16rpx;
+}
+.sheet-actions > button {
+  width: 0 !important;
+  flex: 1 1 0%;
+}
+.sheet-copy {
+  font-size: 29rpx;
+  line-height: 1.8;
+  color: #4d5646;
+  white-space: pre-wrap;
+}
+.sheet-label {
+  font-size: 25rpx;
+  color: #706b61;
+  margin-bottom: 8rpx;
+}
+.sheet-group {
+  margin-bottom: 24rpx;
+}
+.sheet-group:last-child {
+  margin-bottom: 0;
+}
+.sheet-info-row {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #e7e3d9;
+}
+.sheet-info-row:last-child {
+  border: 0;
+}
+.sheet-info-row strong {
+  font-weight: 600;
+}
+.sheet-info-title {
+  font-size: 29rpx;
+  font-weight: 500;
+}
+.sheet-info-text {
+  font-size: 26rpx;
+  color: #706b61;
+  line-height: 1.7;
+  margin-top: 6rpx;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  min-height: 44px;
+  font-size: 28rpx;
+}
+.settings-row > text:first-child {
+  flex: 0 0 auto;
+}
+.settings-row .summary {
+  min-width: 0;
+  flex: 1;
+  color: #706b61;
+  font-size: 26rpx;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  color: #777e6b;
+  font-size: 28rpx;
+  flex-shrink: 0;
+}
+.dialog-link {
+  color: #7e472b;
+  font-size: 26rpx;
+}
+.privacy-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #706b61;
+}
+.privacy-row checkbox {
+  transform: scale(0.8);
+  margin-right: -4rpx;
+}
+.privacy-row .dialog-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.sheet-note {
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: #706b61;
+  margin-top: 16rpx;
+}

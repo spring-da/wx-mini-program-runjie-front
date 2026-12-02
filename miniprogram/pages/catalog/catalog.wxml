@@ -1,0 +1,117 @@
+<import src="../../templates/list-tail.wxml" />
+<view class="page catalog-page">
+  <view class="catalog-controls">
+    <view class="catalog-tabs" role="tablist" aria-label="案例与布料">
+      <button
+        size="mini"
+        class="tab {{kind === 'case' ? 'active' : ''}}"
+        data-kind="case"
+        bindtap="switchKind"
+        role="tab"
+        aria-selected="{{kind === 'case'}}"
+      >
+        <text class="catalog-tab-label">换新案例</text>
+      </button>
+      <button
+        size="mini"
+        class="tab {{kind === 'fabric' ? 'active' : ''}}"
+        data-kind="fabric"
+        bindtap="switchKind"
+        role="tab"
+        aria-selected="{{kind === 'fabric'}}"
+      >
+        <text class="catalog-tab-label">布料样本</text>
+      </button>
+    </view>
+    <view class="catalog-search field-control">
+      <view class="search-mark" aria-hidden="true"></view>
+      <input value="{{query}}" bindinput="search" bindconfirm="load" type="text" confirm-type="search" maxlength="40"
+        placeholder="{{kind === 'case' ? '搜颜色、风格或款式' : '搜布料编号、颜色或材质'}}"
+        placeholder-class="field-placeholder" aria-label="{{kind === 'case' ? '搜索案例' : '搜索布料'}}" />
+      <button wx:if="{{query}}" size="mini" class="link" bindtap="clearSearch" aria-label="清除搜索">清除</button>
+    </view>
+    <view class="catalog-toolbar">
+      <button
+        wx:if="{{kind === 'case'}}"
+        size="mini"
+        class="filter-trigger {{category !== '全部' || style !== '全部' ? 'applied' : ''}}"
+        bindtap="openFilter"
+      >
+        <image class="filter-icon" src="/assets/icons/couch.svg" aria-hidden="true" />
+        <text class="filter-label">{{category === '全部' && style === '全部' ? '筛选类型与风格' : (category === '全部' ? '' : category) + (category !== '全部' && style !== '全部' ? ' · ' : '') + (style === '全部' ? '' : style)}}</text>
+        <view class="filter-chevron" aria-hidden="true"></view>
+      </button>
+      <button wx:else size="mini" class="filter-trigger" bindtap="openFabricHelp">
+        <image class="filter-icon" src="/assets/icons/fabric.svg" aria-hidden="true" />
+        <text>选布小贴士</text>
+        <view class="filter-chevron" aria-hidden="true"></view>
+      </button>
+      <text class="result-count"
+        >{{loading ? '正在加载…' : error && !items.length ? '暂未加载' : (hasMore || groupStart ? '已展示 ' : '共 ') + items.length + (kind === 'case' ?
+        ' 份案例' : ' 款布料')}}</text
+      >
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="error">
+    {{error}}
+    <button size="mini" class="link" bindtap="load">重试</button>
+  </view>
+  <view wx:if="{{loading}}" class="loading">正在加载…</view>
+  <block wx:elif="{{items.length}}">
+    <view class="grid">
+      <content-card wx:for="{{items}}" wx:key="id" item="{{item}}" bind:covererror="coverFailed" />
+    </view>
+    <template is="scroll-tail" data="{{count: items.length, batchSize, groupStart, groupSize, nextOffset, hasMore, loadingMore, moreError}}" />
+  </block>
+  <view wx:elif="{{!error}}" class="catalog-empty">
+    <empty-state
+      title="{{query || category !== '全部' || style !== '全部' ? '没有找到符合条件的结果' : kind === 'case' ? '案例正在整理' : '布料样本正在整理'}}"
+      description="{{query || category !== '全部' || style !== '全部' ? '试试其他关键词，或清除条件看看全部。' : '可以把喜欢的颜色和款式告诉闰姐。'}}"
+    />
+    <button wx:if="{{query || category !== '全部' || style !== '全部'}}" size="mini" class="outline" bindtap="clearResults">查看全部</button>
+    <button wx:else size="mini" class="outline" bindtap="consult">留个需求</button>
+  </view>
+  <bottom-sheet
+    visible="{{sheet !== ''}}"
+    title="{{sheet === 'filter' ? '筛选换新案例' : '布料说明'}}"
+    body-height="{{sheet === 'filter' ? 380 : 176}}"
+    footer="{{sheet === 'filter'}}"
+    bind:close="closeSheet"
+  >
+    <view wx:if="{{sheet === 'filter'}}">
+      <view class="filter-section-title">沙发类型</view>
+      <view class="category-grid">
+        <button
+          wx:for="{{categories}}"
+          wx:key="*this"
+          size="mini"
+          class="filter-option {{draftCategory === item ? 'selected' : ''}}"
+          data-category="{{item}}"
+          bindtap="chooseCategory"
+        >
+          {{item}}
+          <text wx:if="{{draftCategory === item}}">✓</text>
+        </button>
+      </view>
+      <view class="filter-section-title style-title">沙发套风格</view>
+      <view class="category-grid">
+        <button wx:for="{{styles}}" wx:key="*this" size="mini"
+          class="filter-option {{draftStyle === item ? 'selected' : ''}}"
+          data-style="{{item}}" bindtap="chooseStyle">
+          {{item}}<text wx:if="{{draftStyle === item}}">✓</text>
+        </button>
+      </view>
+      <view class="sheet-note">类型与风格可组合筛选，点击“确定”后生效。</view>
+    </view>
+    <view wx:else>
+      <view class="sheet-copy">图片可能存在色差，颜色、材质和手感以实物沟通确认为准。</view>
+      <view class="sheet-note">
+        进入布料详情可查看编号与清洗说明，再带着编号咨询。暂不可选的样本会明确标注。
+      </view>
+    </view>
+    <view slot="footer" class="sheet-actions">
+      <button size="mini" class="secondary" bindtap="resetFilter">重置</button>
+      <button size="mini" class="primary" bindtap="confirmFilter">确定</button>
+    </view>
+  </bottom-sheet>
+</view>

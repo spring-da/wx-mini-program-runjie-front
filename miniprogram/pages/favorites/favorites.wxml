@@ -1,0 +1,18 @@
+<view class="page favorites-page">
+  <view class="favorites-title">收藏的换新灵感</view>
+  <view class="muted small">在案例详情点收藏，喜欢的做法就能在这里找到。</view>
+  <view wx:if="{{error}}" class="error">{{error}}<button size="mini" class="link" bindtap="load">重试</button></view>
+  <view wx:if="{{loading && !items.length}}" class="loading">正在读取收藏…</view>
+  <view wx:elif="{{items.length}}" class="grid">
+    <content-card wx:for="{{items}}" wx:key="id" item="{{item}}" />
+  </view>
+  <view wx:elif="{{!error}}" class="favorite-empty">
+    <empty-state title="还没有收藏的案例" description="看到喜欢的颜色和做法，可以先收藏起来。" />
+    <button class="outline" bindtap="browse">去看看案例</button>
+  </view>
+  <view wx:if="{{hasMore || offset}}" class="favorite-pages">
+    <button size="mini" class="secondary" bindtap="previousPage" disabled="{{loading || !offset}}">上一页</button>
+    <text>{{offset / 12 + 1}}</text>
+    <button size="mini" class="secondary" bindtap="nextPage" disabled="{{loading || !hasMore}}">下一页</button>
+  </view>
+</view>

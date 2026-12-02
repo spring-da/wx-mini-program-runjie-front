@@ -1,0 +1,25 @@
+.empty {
+  padding: 26rpx 24rpx;
+  background: #eeefe6;
+  border-radius: 16rpx;
+  text-align: left;
+}
+.symbol,
+.overline,
+.stitch {
+  display: none;
+}
+.heading {
+  font-family: inherit;
+  font-size: 29rpx;
+  line-height: 1.5;
+  font-weight: 500;
+  color: #3d4934;
+  margin: 0;
+}
+.description {
+  font-size: 25rpx;
+  line-height: 1.7;
+  color: #706b61;
+  margin: 8rpx 0 0;
+}

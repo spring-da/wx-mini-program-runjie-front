@@ -1,0 +1,39 @@
+<view class="page stack"
+  ><view class="eyebrow">闰姐沙发换衣铺</view><view class="title">隐私说明</view
+  ><view class="small muted">更新日期 2026 年 11 月 23 日</view
+  ><view class="card stack"
+    ><view class="subtitle">我们会用到什么信息</view
+    ><view
+      >浏览已发布案例和布料时，您无需填写联系方式。提交咨询或查看个人记录时，我们通过微信登录取得本小程序的用户标识，用于关联您的需求及回复记录。</view
+    ><view
+      >咨询时填写的称呼、电话、所在村镇、需求和自愿上传的沙发照片，用于判断服务范围、联系沟通、了解需求和回复。补充到原咨询的照片和更正后的电话也用于同一咨询。</view
+    ><view
+      >您可手填村镇，也可主动打开微信地图选择位置。所选地点的名称、地址和经纬度用于确认服务范围或沟通上门位置，提交后仅本人和授权经营者可查看。</view
+    ><view
+      >未提交的表单、已选地图位置和已上传照片的编号会暂存在本机，方便继续填写。提交成功后会清除本机草稿。</view
+    ><view
+      >本版无需注册账号，不要求提供微信头像、昵称或通讯录。您可在咨询资料中重新选择或移除地图位置。</view
+    ></view
+  ><view class="card stack"
+    ><view class="subtitle">照片和记录如何使用</view
+    ><view
+      >客户咨询照片和记录仅供本人及授权经营者查看。未经另行同意，不会将客户上传的照片直接作为公开案例。</view
+    ><view
+      >公开案例由管理员上传和发布。图片保存于配置的图片存储服务；个人记录通过权限校验访问，服务端保留必要操作记录。</view
+    ><view
+      >相关资料按咨询沟通的实际需要保存。您可联系闰姐提出信息更正、删除或其他隐私相关请求，我们会核实并处理。</view
+    ></view
+  ><view class="card stack"
+    ><view class="subtitle">点赞、收藏与公开评论</view
+    ><view>点赞和收藏与您的小程序账号关联，可取消。评论和回复会公开展示，使用访客代号，店主回复显示“闰姐”。请勿在评论中填写电话和详细住址，您可以删除自己的评论。</view
+    ><view>发表评论时，评论文字及微信账号标识会发送至微信官方内容安全服务，用于检查发布内容。</view
+    ></view
+  ><view class="card stack"
+    ><view class="subtitle">您的选择</view
+    ><view
+      >您可以先浏览作品，通过电话咨询；不上传照片也能提交基本需求。未提供必要联系方式时，我们可能无法跟进该需求。</view
+    ><view>上传照片时会按微信的平台流程使用相册或相机能力。取消授权后可以继续浏览已发布作品。</view
+    ><view>{{settings.contactHours}}</view
+    ><button class="outline" bindtap="phone">联系闰姐</button></view
+  ></view
+>

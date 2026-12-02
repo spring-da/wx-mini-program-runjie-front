@@ -1,0 +1,206 @@
+<view
+  class="home {{compact ? 'home-compact' : ''}} {{error ? 'home-load-error' : ''}}"
+  style="{{viewportHeight ? 'height: ' + viewportHeight + 'px;' : ''}}"
+>
+  <view class="atelier-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="nav-inner" style="height: {{navHeight}}px; padding-right: {{navRight}}px;">
+      <view class="brand-seal">闰</view>
+      <view class="brand-copy">
+        <view class="brand-name">{{settings.name}}</view>
+        <view class="brand-caption">沙发套定制</view>
+      </view>
+    </view>
+  </view>
+  <view class="home-body">
+    <view class="home-intro">
+      <view
+        class="home-tagline"
+        style="{{taglineFontSize ? 'font-size: ' + taglineFontSize + 'px;' : ''}}"
+      >
+        {{settings.tagline || '换个沙发套，家里新模样。'}}
+      </view>
+      <view class="tagline-measure-wrap" aria-hidden="true">
+        <text class="tagline-measure">{{settings.tagline || '换个沙发套，家里新模样。'}}</text>
+      </view>
+      <view class="home-intro-detail">
+        <view wx:if="{{error}}" class="home-notice">
+          <text>部分店铺信息暂未加载</text>
+          <button
+            hover-class="press-feedback"
+            hover-start-time="0"
+            hover-stay-time="100"
+            size="mini"
+            class="link"
+            bindtap="load"
+            aria-label="{{error}}，点击重试"
+          >
+            重试
+          </button>
+        </view>
+        <view wx:else class="home-subtitle">{{settings.homeSubtitle || '按沙发尺寸定做，先看看实拍和布料。'}}</view>
+      </view>
+    </view>
+    <view class="hero-image-wrap">
+      <swiper
+        class="hero-swiper"
+        current="{{heroIndex}}"
+        duration="{{260}}"
+        circular="{{heroSlides.length > 1}}"
+        bindchange="heroChanged"
+        aria-label="首页轮播，可左右滑动"
+      >
+        <swiper-item wx:for="{{heroSlides}}" wx:key="id">
+          <button size="mini" class="hero-feature" data-id="{{item.id}}" bindtap="openFeatured"
+            aria-label="{{item.caseId ? '查看案例：' + item.alt : item.photo ? '预览：' + item.alt : '看看换新案例'}}">
+            <image wx:if="{{!failedHero[item.id]}}" class="hero-image" src="{{item.src}}"
+              mode="aspectFill" data-id="{{item.id}}" data-src="{{item.src}}" binderror="heroError"
+              aria-hidden="true" />
+            <view wx:else class="hero-fallback">照片暂未显示</view>
+            <view class="hero-caption">
+              <text class="image-note">{{item.caseId ? '实拍案例' : item.photo ? '店铺展示' : '家居灵感示意'}}</text>
+              <text class="hero-title">{{item.caseId || item.photo ? item.alt : '看看闰姐的换新案例'}} ›</text>
+            </view>
+          </button>
+        </swiper-item>
+      </swiper>
+      <text wx:if="{{heroSlides.length > 1}}" class="hero-count">{{heroIndex + 1}} / {{heroSlides.length}}</text>
+    </view>
+    <view class="home-actions">
+      <button
+        hover-class="press-feedback"
+        hover-start-time="0"
+        hover-stay-time="100"
+        size="mini"
+        wx:if="{{settings.phone}}"
+        class="primary phone-action"
+        bindtap="phone"
+      >
+        <image src="/assets/icons/phone-light.svg" aria-hidden="true" />
+        电话咨询
+      </button>
+      <button
+        hover-class="press-feedback"
+        hover-start-time="0"
+        hover-stay-time="100"
+        size="mini"
+        class="{{settings.phone ? 'secondary' : 'primary'}} consultation-action"
+        bindtap="consult"
+      >
+        <image wx:if="{{settings.phone}}" src="/assets/icons/document.svg" aria-hidden="true" />
+        留个需求
+      </button>
+    </view>
+    <button size="mini" class="home-service" bindtap="service" hover-class="press-feedback"
+      aria-label="查看服务范围、上门量尺寸和联系时段">
+      <image src="/assets/icons/location.svg" class="home-service-icon" aria-hidden="true" />
+      <view class="home-service-copy">
+        <view class="home-service-area">{{settings.serviceArea || '查看服务范围'}}</view>
+        <view class="home-service-detail">{{settings.measurementService || '上门量尺寸与联系时段'}}</view>
+      </view>
+      <text aria-hidden="true">›</text>
+    </button>
+    <view class="home-discover">
+      <button
+        size="mini"
+        class="home-entry"
+        bindtap="catalog"
+        hover-class="home-entry-pressed"
+        aria-label="查看全部精选案例"
+      >
+        <view class="home-entry-visual {{caseCover ? '' : 'home-entry-placeholder'}}">
+          <image
+            wx:if="{{caseCover}}"
+            class="home-entry-cover"
+            src="{{caseCover}}"
+            data-src="{{caseCover}}"
+            binderror="coverError"
+            mode="aspectFill"
+            aria-hidden="true"
+          />
+          <image
+            wx:else
+            class="home-entry-icon"
+            src="/assets/icons/camera.svg"
+            aria-hidden="true"
+          />
+        </view>
+        <view class="home-entry-body">
+          <view class="home-entry-copy">
+            <text class="home-entry-heading">全部案例</text>
+            <text class="home-entry-caption">{{loading ? '正在加载…' : cases.length ? '看实拍与做法' : '作品正在整理'}}</text>
+          </view>
+          <image class="home-entry-arrow" src="/assets/icons/arrow.svg" aria-hidden="true" />
+        </view>
+      </button>
+      <button
+        size="mini"
+        class="home-entry"
+        bindtap="fabrics"
+        hover-class="home-entry-pressed"
+        aria-label="查看全部布料样本"
+      >
+        <view class="home-entry-visual home-fabric-visual">
+          <image wx:if="{{fabricCover}}" class="home-entry-cover" src="{{fabricCover}}" mode="aspectFill"
+            data-src="{{fabricCover}}" binderror="fabricCoverError" aria-hidden="true" />
+          <image
+            wx:else
+            class="home-entry-cover"
+            src="/assets/fabric-swatches-v1.jpg"
+            mode="aspectFill"
+            aria-hidden="true"
+          />
+          <text wx:if="{{!fabricCover}}" class="home-fabric-label" aria-hidden="true">布料示意</text>
+        </view>
+        <view class="home-entry-body">
+          <view class="home-entry-copy">
+            <text class="home-entry-heading">布料样本</text>
+            <text class="home-entry-caption">{{fabricCover ? '看实拍与织纹' : '查看布料说明'}}</text>
+          </view>
+          <image class="home-entry-arrow" src="/assets/icons/arrow.svg" aria-hidden="true" />
+        </view>
+      </button>
+    </view>
+    <view class="home-more">
+      <button size="mini" bindtap="about" hover-class="home-more-pressed">
+        <view class="home-more-icon" aria-hidden="true">
+          <image src="/assets/icons/document.svg" />
+        </view>
+        <text class="home-more-title">关于闰姐</text>
+      </button>
+      <button size="mini" open-type="share" hover-class="home-more-pressed">
+        <view class="home-more-icon" aria-hidden="true"><image src="/assets/icons/share.svg" /></view>
+        <text class="home-more-title">分享店铺</text>
+      </button>
+    </view>
+  </view>
+</view>
+<bottom-sheet
+  visible="{{sheetVisible}}"
+  title="{{sheet === 'service' ? '服务范围与联系' : '关于闰姐'}}"
+  body-height="{{sheet === 'service' ? 290 : 220}}"
+  bind:close="closeSheet"
+>
+  <block wx:if="{{sheet === 'service'}}">
+    <view class="sheet-group">
+      <view class="sheet-label">服务范围</view>
+      <view class="sheet-copy">{{settings.serviceArea || '可以留言告诉闰姐您所在的乡镇。'}}</view>
+    </view>
+    <view class="sheet-group">
+      <view class="sheet-label">上门量尺寸</view>
+      <view class="sheet-copy">{{settings.measurementService || '请先和闰姐确认是否可以上门。'}}</view>
+    </view>
+    <view class="sheet-group">
+      <view class="sheet-label">联系时段</view>
+      <view class="sheet-copy">{{settings.contactHours || '可以先留言，闰姐看到后会跟进。'}}</view>
+    </view>
+    <view wx:if="{{settings.replyWindow}}" class="sheet-group">
+      <view class="sheet-label">预计回复</view>
+      <view class="sheet-copy">{{settings.replyWindow}}</view>
+    </view>
+    <button wx:if="{{settings.phone}}" class="outline" bindtap="phone">拨打 {{settings.phone}}</button>
+  </block>
+  <block wx:else>
+    <view class="sheet-copy">{{settings.introduction}}</view>
+    <view class="sheet-note">{{settings.contactHours}}</view>
+  </block>
+</bottom-sheet>

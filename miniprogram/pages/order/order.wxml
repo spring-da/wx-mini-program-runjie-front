@@ -1,0 +1,76 @@
+<view class="action-screen inquiry-detail">
+  <scroll-view class="action-scroll" scroll-y enhanced bounces="{{true}}" enable-back-to-top show-scrollbar="{{false}}"
+    refresher-enabled="{{!editing}}" refresher-triggered="{{refreshing}}" bindrefresherrefresh="refreshOrder"
+    scroll-into-view="{{scrollTarget}}" scroll-with-animation>
+    <view class="page">
+      <view wx:if="{{loading}}" class="loading">正在加载…</view>
+      <view wx:if="{{error}}" class="error">{{error}}<button class="link" bindtap="load">重试</button></view>
+      <block wx:if="{{order}}">
+        <view class="eyebrow">我的需求 · {{order.shortId}}</view><view class="title">跟闰姐聊聊沙发换新</view>
+        <view class="between section-head"><text class="small muted">{{order.createdText}} 提交</text><text class="badge {{order.hasReply ? 'sage' : ''}}">{{order.replyLabel}}</text></view>
+        <view class="card section stack">
+          <view class="subtitle">我留下的需求</view><view>{{order.name}} · {{order.phone}}</view><view wx:if="{{order.village}}">{{order.village}}</view>
+          <view wx:if="{{order.location}}" class="inquiry-map">
+            <view class="inquiry-map-copy">
+              <view>{{order.location.name || '已选位置'}}</view>
+              <view wx:if="{{order.location.address && order.location.address !== order.location.name}}" class="small muted">{{order.location.address}}</view>
+            </view>
+            <button size="mini" class="link" bindtap="viewLocation">看地图 ›</button>
+          </view>
+          <view wx:if="{{order.sofaType && order.sofaType !== '不清楚'}}">{{order.sofaType}}沙发</view>
+          <view wx:if="{{order.referenceTitle}}" class="small muted">参考：{{order.referenceTitle}}</view>
+          <view class="preline">{{order.needs || '希望了解沙发换新，具体想法可以电话聊。'}}</view>
+          <view wx:if="{{order.images.length}}" class="photo-grid"><image wx:for="{{order.images}}" wx:key="id" class="photo" src="{{item.previewPath}}" mode="aspectFill" data-index="{{index}}" bindtap="photo" aria-label="查看第 {{index + 1}} 张沙发照片" /></view>
+          <button wx:if="{{order.canSupplement && !editing}}" class="outline" bindtap="openEdit">补充或修改资料</button>
+        </view>
+        <view wx:if="{{editing}}" id="supplement-inquiry" class="card section stack">
+          <view class="subtitle">补充这条需求</view>
+          <view class="label">联系电话</view>
+          <input class="input" type="text" value="{{editPhone}}" bindinput="editPhoneInput"
+            maxlength="24" cursor-spacing="20" disabled="{{saving}}" aria-label="联系电话" />
+          <view class="label">所在村镇</view>
+          <input class="input" type="text" value="{{editVillage}}" bindinput="editVillageInput"
+            maxlength="100" cursor-spacing="20" disabled="{{saving}}" placeholder="可手填或在下方选位置" aria-label="所在村镇" />
+          <view class="inquiry-map">
+            <view class="inquiry-map-copy">
+              <view>{{editLocation ? editLocation.name || '已选位置' : '地图位置 · 选填'}}</view>
+              <view wx:if="{{editLocation.address && editLocation.address !== editLocation.name}}" class="small muted">{{editLocation.address}}</view>
+              <view wx:elif="{{!editLocation}}" class="small muted">仅本人和店主可查看</view>
+            </view>
+            <view class="inquiry-map-actions">
+              <button size="mini" class="link" bindtap="chooseLocation" disabled="{{saving || choosingLocation}}">
+                {{choosingLocation ? '打开中…' : editLocation ? '改位置' : '选位置'}}
+              </button>
+              <button wx:if="{{editLocation}}" size="mini" class="link" bindtap="clearLocation" disabled="{{saving || choosingLocation}}">移除</button>
+            </view>
+          </view>
+          <view class="small muted">沙发照片 {{order.photoCount + newPhotos.length}} / {{photoLimit}}</view>
+          <view class="small muted">先拍一张沙发全景，再拍侧面和转角。也可补拍扶手或坐垫。</view>
+          <view wx:if="{{newPhotos.length}}" class="photo-grid">
+            <view wx:for="{{newPhotos}}" wx:key="id" class="photo-item">
+              <image class="photo" src="{{item.localPath || item.thumbnailUrl || item.url}}" mode="aspectFill"
+                data-index="{{index}}" bindtap="previewNewPhoto" aria-label="查看第 {{index + 1}} 张新照片" />
+              <button size="mini" class="remove" data-index="{{index}}" bindtap="removeNewPhoto"
+                disabled="{{saving || uploading}}" aria-label="移除第 {{index + 1}} 张新照片">×</button>
+            </view>
+          </view>
+          <button wx:if="{{order.photoCount + newPhotos.length < photoLimit}}" class="outline" bindtap="addPhotos"
+            loading="{{uploading}}" disabled="{{saving || uploading}}">添加照片</button>
+          <view wx:if="{{editError}}" class="error edit-error" aria-role="alert">{{editError}}</view>
+          <view class="edit-actions">
+            <button class="outline" bindtap="cancelEdit" disabled="{{saving || uploading || choosingLocation}}">取消</button>
+            <button class="primary" bindtap="saveEdit" disabled="{{saving || uploading || choosingLocation || !editDirty}}" loading="{{saving}}">保存资料</button>
+          </view>
+        </view>
+        <view class="section"><view class="subtitle">闰姐的回复</view>
+          <view wx:if="{{!order.replies.length}}" class="note">闰姐还没有文字回复，可以稍后再来看看。</view>
+          <view wx:for="{{order.replies}}" wx:key="id" class="reply-card"><view class="small muted">闰姐 · {{item.timeText}}</view><view class="preline">{{item.text}}</view></view>
+        </view>
+        <view wx:if="{{!editing}}" class="section small muted inquiry-refresh-note">回到顶部下拉，即可查看最新回复。</view>
+      </block>
+    </view>
+  </scroll-view>
+  <view wx:if="{{order && settings.phone && !editing}}" class="fixed-action">
+    <button class="primary" bindtap="phone">电话联系闰姐</button>
+  </view>
+</view>

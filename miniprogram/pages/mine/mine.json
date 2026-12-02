@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "我的咨询",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "bottom-sheet": "/components/bottom-sheet/bottom-sheet"
+  }
+}

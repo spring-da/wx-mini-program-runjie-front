@@ -1,0 +1,59 @@
+.inquiry-detail .page {
+  padding-bottom: 24px;
+}
+.inquiry-detail .preline {
+  overflow-wrap: anywhere;
+}
+.reply-card {
+  margin-top: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.reply-card .preline {
+  margin-top: 10px;
+  line-height: 1.8;
+  font-size: 15px;
+}
+.title {
+  font-family: inherit;
+  margin-top: 16rpx;
+}
+.card .subtitle {
+  font-size: 34rpx;
+}
+.card > .small {
+  line-height: 1.85;
+}
+.edit-actions {
+  display: flex;
+  gap: 12px;
+}
+.edit-actions button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.edit-error {
+  margin: 0;
+}
+.inquiry-map {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--field-focus-fill);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.inquiry-map-copy {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inquiry-map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}

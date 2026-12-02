@@ -1,0 +1,1 @@
+{"singleQuote":true,"semi":false,"printWidth":100,"overrides":[{"files":"*.wxml","options":{"parser":"html"}},{"files":"*.wxss","options":{"parser":"css"}}]}

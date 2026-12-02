@@ -1,0 +1,48 @@
+<import src="../../templates/list-tail.wxml" />
+<view class="page screen-page mine-page {{compact ? 'screen-compact' : ''}}">
+  <view class="mine-header">
+    <view><view class="screen-title" bindtap="adminTrigger">我的咨询</view><view class="screen-caption">留下的需求，闰姐的回复。</view></view>
+    <button wx:if="{{user}}" size="mini" class="link user-reference" bindtap="copy">用户编号 ↗</button>
+  </view>
+  <button wx:if="{{user.role === 'admin'}}" size="mini" class="workbench-shortcut" bindtap="openWorkbench" hover-class="press-feedback">
+    <image src="/assets/icons/shield.svg" aria-hidden="true" />闰姐工作台
+    <image class="workbench-arrow" src="/assets/icons/arrow.svg" aria-hidden="true" />
+  </button>
+  <button size="mini" class="contact-banner" bindtap="phone" hover-class="press-feedback">
+    <image src="{{settings.phone ? '/assets/icons/phone.svg' : '/assets/icons/document.svg'}}" aria-hidden="true" />
+    <view><view class="contact-title">{{settings.phone ? '电话联系闰姐' : '留个需求'}}</view><view class="contact-number">{{settings.phone || '留下需求，闰姐会与您联系'}}</view></view>
+    <text class="contact-arrow">›</text>
+  </button>
+  <view class="mine-records">
+    <view class="compact-heading"><text>我的需求</text><button size="mini" class="link" bindtap="refreshList"
+      disabled="{{loading || refreshing}}" aria-label="刷新咨询回复">{{refreshing ? '更新中…' : '刷新回复'}}</button></view>
+    <view wx:if="{{loading}}" class="mine-state"><view class="state-title">正在查找您的需求…</view></view>
+    <view wx:elif="{{error}}" class="mine-state"><view class="state-title">暂时没能加载</view><view class="state-copy">{{error}}</view><button size="mini" class="secondary" bindtap="load">重新加载</button></view>
+    <scroll-view wx:elif="{{orders.length}}" class="request-scroll" scroll-y enhanced show-scrollbar="{{false}}"
+      scroll-into-view="{{listAnchor}}" lower-threshold="100" bindscrolltolower="reachListEnd">
+      <view id="mine-list-{{groupStart}}" class="record-list">
+        <button wx:for="{{orders}}" wx:key="id" size="mini" class="record-card" bindtap="open" data-id="{{item.id}}">
+          <view class="record-top"><text class="record-title">{{item.referenceTitle || '沙发换新咨询'}}</text><text class="badge {{item.hasReply && !item.newReply ? 'sage' : ''}}">{{item.newReply ? '有新回复' : item.replyLabel}}</text></view>
+          <view class="record-description">{{item.needs || '点击查看您留下的联系方式和照片'}}</view>
+          <view class="reply-preview">{{item.latestReply ? '闰姐：' + item.latestReply : '收到后，闰姐会回复或电话联系您。'}}</view>
+          <view class="record-bottom"><text>{{item.createdText}}</text><text>查看详情 ›</text></view>
+        </button>
+      </view>
+      <template is="scroll-tail" data="{{count: orders.length, batchSize, groupStart, groupSize, nextOffset, hasMore, loadingMore, moreError}}" />
+    </scroll-view>
+    <view wx:else class="mine-state">
+      <view class="state-symbol"><image src="/assets/icons/document.svg" aria-hidden="true" /></view>
+      <view class="state-title">还没有留言</view><view class="state-copy">提交需求后，在这里查看闰姐的回复。</view>
+      <button size="mini" class="outline" bindtap="consult">留个需求</button>
+    </view>
+  </view>
+  <view class="my-tools">
+    <button size="mini" bindtap="favorites"><image src="/assets/icons/bookmark.svg" aria-hidden="true" />我的收藏</button>
+    <button size="mini" bindtap="service"><image src="/assets/icons/location.svg" />服务范围</button>
+    <button size="mini" open-type="share"><image src="/assets/icons/share.svg" />分享店铺</button>
+    <button size="mini" bindtap="privacy"><image src="/assets/icons/shield.svg" />隐私说明</button>
+  </view>
+  <view class="page-overlays"><bottom-sheet visible="{{serviceSheet}}" title="服务范围与联系时段" body-height="{{196}}" bind:close="closeService">
+    <view class="sheet-label">服务范围</view><view class="sheet-copy">{{settings.serviceArea}}</view><view class="sheet-note">{{settings.contactHours}}</view>
+  </bottom-sheet></view>
+</view>

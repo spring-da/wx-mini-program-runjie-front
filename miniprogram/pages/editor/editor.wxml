@@ -1,0 +1,205 @@
+<view class="action-screen">
+  <scroll-view class="action-scroll" scroll-y enhanced bounces="{{true}}" show-scrollbar="{{false}}"
+    scroll-into-view="{{scrollTarget}}" scroll-with-animation>
+    <view class="manage-page">
+      <view wx:if="{{loading}}" class="loading">正在加载资料…</view>
+      <view wx:elif="{{!ready}}" class="manage-block manage-state">
+        <view class="manage-state-title">暂时没能读取内容</view>
+        <view class="manage-note">{{error}}</view>
+        <button size="mini" class="link" bindtap="load">重新加载</button>
+      </view>
+      <block wx:else>
+        <view class="manage-block editor-status manage-row">
+          <view>
+            <view class="editor-status-title">{{live ? '客户可在小程序查看' : '发布后在小程序展示'}}</view>
+            <view class="manage-note">{{form.kind === 'case' ? '换新案例' : '布料样本'}}</view>
+          </view>
+          <text class="manage-pill {{live ? 'is-live' : ''}}">{{live ? '已发布' : '草稿'}}</text>
+        </view>
+        <button wx:if="{{form.kind === 'case'}}" class="outline editor-preview" bindtap="previewCase"
+          disabled="{{uploading || busy}}">按顾客视角预览</button>
+
+        <view class="manage-block">
+          <view id="editor-title" class="manage-field {{errorField === 'title' ? 'field-invalid' : ''}} {{activeField === 'title' ? 'field-active' : ''}}">
+            <text class="label">标题 *</text>
+            <input class="input" value="{{form.title}}" data-field="title" bindinput="input" maxlength="60"
+              placeholder="{{form.kind === 'case' ? '例如：米白裙边 · 组合换新' : '例如：暖米色细织纹'}}"
+              placeholder-class="field-placeholder"
+              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="标题" />
+            <view wx:if="{{errorField === 'title'}}" class="manage-error">{{error}}</view>
+          </view>
+          <view wx:if="{{form.kind === 'case'}}" class="manage-field">
+            <text class="label">沙发类型</text>
+            <picker range="{{categories}}" bindchange="category" disabled="{{busy}}">
+              <view class="picker manage-row"><text>{{form.category}}</text><text aria-hidden="true">›</text></view>
+            </picker>
+          </view>
+          <view wx:else id="editor-fabricCode" class="manage-field {{errorField === 'fabricCode' ? 'field-invalid' : ''}} {{activeField === 'fabricCode' ? 'field-active' : ''}}">
+            <text class="label">布料编号 *</text>
+            <input class="input" value="{{form.fabricCode}}" data-field="fabricCode" bindinput="input"
+              maxlength="60" placeholder="填写实物色卡或样本编号" placeholder-class="field-placeholder"
+              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="布料编号" />
+            <view wx:if="{{errorField === 'fabricCode'}}" class="manage-error">{{error}}</view>
+          </view>
+        </view>
+
+        <view id="editor-images" class="manage-block">
+          <view class="manage-row editor-block-heading">
+            <text class="manage-heading">{{form.kind === 'case' ? '案例封面' : '布料实物照片'}}</text>
+            <text class="manage-note">{{form.images.length + form.beforeImages.length}} / 12 张</text>
+          </view>
+          <view class="manage-note">{{form.kind === 'case' ? '案例列表会完整显示封面。它也是详情轮播的第一张。' : '封面会出现在列表中，发布前至少添加 1 张实物照片。'}}</view>
+          <view wx:if="{{errorField === 'images'}}" class="manage-error">{{error}}</view>
+          <block wx:if="{{form.kind === 'case'}}">
+            <view wx:if="{{form.images.length}}" class="editor-photo-card editor-main-photo">
+              <button size="mini" class="editor-photo" data-index="0" bindtap="photo" aria-label="预览案例封面">
+                <image class="editor-photo-image" src="{{form.images[0].localPath || form.images[0].thumbnailUrl || form.images[0].url}}" mode="aspectFit" />
+              </button>
+            </view>
+            <button wx:if="{{form.images.length || form.beforeImages.length < 12}}" class="secondary editor-add"
+              disabled="{{uploading || busy}}" data-cover="{{true}}" bindtap="photos">{{form.images.length ? '更换封面' : '上传封面'}}</button>
+            <view class="manage-heading editor-gallery-heading">详情图片</view>
+            <view class="manage-note">详情图片按下方顺序显示。可用前移、后移调整。</view>
+          </block>
+          <view wx:if="{{form.images.length > (form.kind === 'case' ? 1 : 0)}}" class="editor-photo-grid">
+            <block wx:for="{{form.images}}" wx:key="id">
+              <view wx:if="{{form.kind !== 'case' || index > 0}}" class="editor-photo-card">
+                <button size="mini" class="editor-photo" data-index="{{index}}" bindtap="photo" aria-label="预览第 {{index + 1}} 张照片">
+                  <image class="editor-photo-image" src="{{item.localPath || item.thumbnailUrl || item.url}}" mode="aspectFill" lazy-load />
+                  <text wx:if="{{index === 0}}" class="editor-cover-tag">封面</text>
+                </button>
+                <view wx:if="{{form.kind === 'case' && form.images.length > 2}}" class="editor-photo-tools photo-order">
+                  <button size="mini" class="link" data-index="{{index}}" data-step="-1" bindtap="movePhoto"
+                    disabled="{{index <= 1 || uploading || busy}}" aria-label="前移第 {{index + 1}} 张照片">前移</button>
+                  <button size="mini" class="link" data-index="{{index}}" data-step="1" bindtap="movePhoto"
+                    disabled="{{index >= form.images.length - 1 || uploading || busy}}" aria-label="后移第 {{index + 1}} 张照片">后移</button>
+                </view>
+                <view class="editor-photo-tools">
+                  <button wx:if="{{index > 0}}" size="mini" class="link" bindtap="setCover" data-index="{{index}}"
+                    disabled="{{uploading || busy}}" aria-label="将第 {{index + 1}} 张设为封面">设为封面</button>
+                  <button size="mini" class="link editor-remove" aria-label="移除第 {{index + 1}} 张照片"
+                    data-index="{{index}}" bindtap="remove" disabled="{{uploading || busy}}">移除</button>
+                </view>
+              </view>
+            </block>
+          </view>
+          <button wx:if="{{(form.kind === 'fabric' || form.images.length) && form.images.length + form.beforeImages.length < 12}}" class="secondary editor-add"
+            disabled="{{uploading || busy}}" bindtap="photos">{{form.kind === 'case' ? '添加详情图片' : '添加实物照片'}}</button>
+
+          <block wx:if="{{form.kind === 'case'}}">
+            <button size="mini" class="editor-toggle" bindtap="toggleBefore" aria-expanded="{{beforeOpen}}">
+              <text>换套前的照片</text>
+              <text class="manage-note">{{form.beforeImages.length}} 张 {{beforeOpen ? '⌃' : '›'}}</text>
+            </button>
+            <view wx:if="{{beforeOpen}}">
+              <view wx:if="{{form.beforeImages.length}}" class="editor-photo-grid">
+                <view wx:for="{{form.beforeImages}}" wx:key="id" class="editor-photo-card">
+                  <button size="mini" class="editor-photo" data-index="{{index}}" data-before="{{true}}" bindtap="photo"
+                    aria-label="预览第 {{index + 1}} 张换套前照片">
+                    <image class="editor-photo-image" src="{{item.localPath || item.thumbnailUrl || item.url}}" mode="aspectFill" lazy-load />
+                  </button>
+                  <view wx:if="{{form.beforeImages.length > 1}}" class="editor-photo-tools photo-order">
+                    <button size="mini" class="link" data-index="{{index}}" data-step="-1" data-before="{{true}}" bindtap="movePhoto"
+                      disabled="{{index === 0 || uploading || busy}}" aria-label="前移第 {{index + 1}} 张换套前照片">前移</button>
+                    <button size="mini" class="link" data-index="{{index}}" data-step="1" data-before="{{true}}" bindtap="movePhoto"
+                      disabled="{{index >= form.beforeImages.length - 1 || uploading || busy}}" aria-label="后移第 {{index + 1}} 张换套前照片">后移</button>
+                  </view>
+                  <view class="editor-photo-tools">
+                    <button size="mini" class="link editor-remove" data-index="{{index}}" data-before="{{true}}"
+                      bindtap="remove" disabled="{{uploading || busy}}">移除</button>
+                  </view>
+                </view>
+              </view>
+              <button wx:if="{{form.images.length + form.beforeImages.length < 12}}" class="secondary editor-add"
+                disabled="{{uploading || busy}}" data-before="{{true}}" bindtap="photos">添加换套前照片</button>
+            </view>
+          </block>
+        </view>
+
+        <view class="manage-block">
+          <view class="manage-field {{activeField === 'description' ? 'field-active' : ''}}">
+            <text class="label">{{form.kind === 'case' ? '制作说明' : '布料说明'}}（选填）</text>
+            <textarea class="textarea" value="{{form.description}}" data-field="description" bindinput="input"
+              maxlength="1800" placeholder="填写客户需要了解的做法或特点" placeholder-class="field-placeholder"
+              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="内容说明" />
+          </view>
+          <view wx:if="{{form.kind === 'fabric'}}" class="manage-field {{activeField === 'care' ? 'field-active' : ''}}">
+            <text class="label">清洗说明</text>
+            <textarea class="textarea" value="{{form.care}}" data-field="care" bindinput="input" maxlength="500"
+              placeholder="按实物标签填写，例如可机洗或仅可手洗" placeholder-class="field-placeholder"
+              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="清洗说明" />
+          </view>
+          <view wx:if="{{form.kind === 'fabric'}}" class="manage-row editor-availability">
+            <view><view>当前可选</view><view class="manage-note">缺货时可以关闭</view></view>
+            <switch color="#4C6551" checked="{{form.available}}" data-field="available" bindchange="toggle"
+              disabled="{{busy}}" aria-label="布料当前可选" />
+          </view>
+        </view>
+
+        <view class="manage-block">
+          <button size="mini" class="editor-toggle editor-detail-toggle" bindtap="toggleDetails" aria-expanded="{{detailsOpen}}">
+            <text>更多资料与排序</text><text class="manage-note" aria-hidden="true">{{detailsOpen ? '⌃' : '›'}}</text>
+          </button>
+          <view wx:if="{{detailsOpen}}" class="editor-details">
+            <view class="manage-field {{activeField === 'color' ? 'field-active' : ''}}">
+              <text class="label">颜色</text>
+              <input class="input" value="{{form.color}}" data-field="color" bindinput="input" maxlength="100"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="颜色" />
+            </view>
+            <block wx:if="{{form.kind === 'case'}}">
+              <view class="manage-field {{activeField === 'style' ? 'field-active' : ''}}">
+                <text class="label">风格</text>
+                <input class="input" value="{{form.style}}" data-field="style" bindinput="input" maxlength="40"
+                  placeholder="例如：简约素色" placeholder-class="field-placeholder"
+                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="风格" />
+              </view>
+              <view class="manage-field {{activeField === 'location' ? 'field-active' : ''}}">
+                <text class="label">案例所在村镇</text>
+                <input class="input" value="{{form.location}}" data-field="location" bindinput="input" maxlength="100"
+                  placeholder="填写对外展示的村镇" placeholder-class="field-placeholder"
+                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="案例所在村镇" />
+              </view>
+              <view class="manage-field {{activeField === 'dimensions' ? 'field-active' : ''}}">
+                <text class="label">实测尺寸</text>
+                <input class="input" value="{{form.dimensions}}" data-field="dimensions" bindinput="input" maxlength="200"
+                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="实测尺寸" />
+              </view>
+            </block>
+            <block wx:else>
+              <view class="manage-field {{activeField === 'material' ? 'field-active' : ''}}">
+                <text class="label">材质</text>
+                <input class="input" value="{{form.material}}" data-field="material" bindinput="input" maxlength="200"
+                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="材质" />
+              </view>
+            </block>
+            <view id="editor-sort" class="manage-field {{errorField === 'sort' ? 'field-invalid' : ''}} {{activeField === 'sort' ? 'field-active' : ''}}">
+              <text class="label">展示顺序</text>
+              <input class="input" value="{{sortText}}" data-field="sort" bindinput="input" maxlength="11"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="展示顺序" />
+              <view wx:if="{{errorField === 'sort'}}" class="manage-error">{{error}}</view>
+              <view wx:else class="help">数字越小越靠前。</view>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{form.id && form.kind === 'case'}}" class="manage-block">
+          <button size="mini" class="link editor-delete" disabled="{{busy || uploading}}" bindtap="deleteCase">删除案例</button>
+        </view>
+
+      </block>
+    </view>
+  </scroll-view>
+  <view wx:if="{{ready && !fieldFocused}}" class="manage-footer">
+    <view class="manage-footer-inner">
+      <view wx:if="{{error}}" class="manage-error" aria-role="alert">{{error}}</view>
+      <view wx:else class="manage-note">{{dirty ? '有未保存的改动' : live ? '当前版本已发布' : '发布前可先保存草稿'}}</view>
+      <view class="manage-footer-actions">
+        <button wx:if="{{live}}" class="outline" data-action="unpublish" bindtap="save" disabled="{{busy || uploading}}">下架</button>
+        <button wx:else class="outline" data-action="draft" bindtap="save" disabled="{{busy || uploading}}">保存草稿</button>
+        <button class="primary" data-action="publish" bindtap="save" loading="{{busy}}" disabled="{{busy || uploading || (live && !dirty)}}">
+          {{live ? '保存修改' : '保存并发布'}}
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

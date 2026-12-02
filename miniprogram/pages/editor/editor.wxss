@@ -1,0 +1,106 @@
+@import '../../styles/workbench.wxss';
+
+.editor-status {
+  border-color: #e0e5d7;
+  background: #eff2e9;
+}
+.editor-status-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.editor-block-heading {
+  margin-bottom: 4px;
+}
+.editor-block-heading .manage-heading {
+  margin-bottom: 0;
+}
+.editor-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 10px;
+}
+.editor-photo-card {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+button.editor-photo {
+  position: relative;
+  display: block;
+  width: 100% !important;
+  padding: 0;
+  border-radius: 0;
+  background: #eeeae1;
+}
+.editor-photo-image {
+  display: block;
+  width: 100%;
+  height: 102px;
+}
+.editor-main-photo {
+  margin-top: 10px;
+}
+.editor-main-photo .editor-photo-image {
+  height: 136px;
+}
+.editor-gallery-heading {
+  margin-top: 16px;
+}
+.editor-cover-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--sage);
+  font-size: 12px;
+}
+.editor-photo-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.editor-photo-tools .link {
+  min-width: 44px !important;
+  padding: 0 6px;
+}
+.photo-order {
+  border-bottom: 1px solid var(--line);
+}
+button.editor-preview {
+  margin: 0 0 12px !important;
+}
+.editor-photo-tools .editor-remove,
+button.editor-delete {
+  color: #8a422c;
+}
+button.editor-add {
+  margin-top: 10px !important;
+}
+button.editor-toggle {
+  display: flex;
+  width: 100% !important;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px !important;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+}
+button.editor-detail-toggle {
+  margin-top: 0 !important;
+  border: 0;
+}
+.editor-availability,
+.editor-details {
+  margin-top: 12px;
+}
+.manage-field .manage-error {
+  margin-top: 6px;
+}

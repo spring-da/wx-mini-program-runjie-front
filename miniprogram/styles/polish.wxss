@@ -1,0 +1,122 @@
+/* Chinese system typography and short, purposeful transitions. */
+page {
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', sans-serif;
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0.2px;
+  -webkit-font-smoothing: antialiased;
+}
+input,
+textarea,
+button {
+  font-family: var(--font-body);
+}
+.title,
+.subtitle,
+.compact-heading > text {
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+button {
+  transition:
+    transform 160ms var(--ease-soft),
+    opacity 160ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+button:active:not([disabled]),
+.press-feedback {
+  transform: scale(0.98);
+  opacity: 0.88;
+}
+button.link:active {
+  transform: none;
+}
+button.primary,
+button.secondary,
+button.outline {
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.soft-enter {
+  animation: soft-enter 320ms var(--ease-soft) both;
+}
+@keyframes soft-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.screen-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  gap: 12px;
+  padding: 14px 16px 12px;
+}
+.screen-heading {
+  flex: 0 0 auto;
+}
+.page-overlays {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 10000;
+}
+.screen-title {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.4px;
+}
+.screen-caption,
+.screen-description {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.screen-compact {
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.screen-compact .screen-title {
+  font-size: 20px;
+}
+.screen-compact .screen-caption,
+.screen-compact .screen-description {
+  display: none;
+}
+.home .brand-name {
+  font-weight: 500;
+}
+.home .home-tagline,
+.home .tagline-measure {
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .soft-enter {
+    animation: none;
+    transition: none;
+  }
+  button:active:not([disabled]),
+  .press-feedback {
+    transform: none;
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "我收藏的案例",
+  "enablePullDownRefresh": true,
+  "onReachBottomDistance": 160,
+  "usingComponents": {
+    "content-card": "/components/content-card/content-card",
+    "empty-state": "/components/empty-state/empty-state"
+  }
+}

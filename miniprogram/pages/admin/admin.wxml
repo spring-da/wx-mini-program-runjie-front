@@ -1,0 +1,191 @@
+<view class="page workbench-page">
+  <view wx:if="{{!authorized}}" class="unlock-card">
+    <view class="workbench-icon unlock-icon"><image class="icon-art" src="/assets/icons/shield.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+    <view class="workbench-heading">解锁工作台</view>
+    <view wx:if="{{!development}}" class="unlock-description">请使用已绑定的管理员微信登录。</view>
+    <view class="password-field">
+      <view class="field-label" bindtap="focusPassword">管理员密码</view>
+      <input id="admin-password" class="input workbench-input {{passwordFocused ? 'field-active' : ''}}"
+        type="text" password="{{true}}" value="{{password}}" placeholder="点击输入密码" placeholder-class="field-placeholder"
+        focus="{{passwordFocused}}" bindfocus="focusPassword" bindblur="blurPassword"
+        maxlength="128" confirm-type="done" bindinput="passwordInput" bindconfirm="unlock"
+        disabled="{{unlocking || locking || loading}}" aria-label="管理员密码" />
+    </view>
+    <view wx:if="{{error}}" class="workbench-error unlock-error" aria-role="alert">{{error}}</view>
+    <button class="primary unlock-submit" loading="{{unlocking || loading}}"
+      disabled="{{unlocking || locking || loading || !password}}" bindtap="unlock">
+      {{locking ? '正在锁定' : '进入工作台'}}
+    </button>
+  </view>
+
+  <block wx:elif="{{section === 'home'}}">
+    <button wx:if="{{pendingCount > 0}}" class="follow-up-entry" data-section="orders" data-filter="follow-up"
+      bindtap="openSection" hover-class="workbench-pressed">
+      <text>{{pendingCount}} 条需求待跟进</text>
+      <text>查看 ›</text>
+    </button>
+    <view class="home-heading workbench-heading">内容管理</view>
+    <button class="feature-entry" bindtap="carousel" hover-class="workbench-pressed">
+      <view class="workbench-icon feature-icon"><image class="icon-art" src="/assets/icons/camera-light.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+      <view class="entry-copy">
+        <view class="feature-title">首页轮播</view>
+        <view class="feature-description">换图片、调顺序、关联案例</view>
+      </view>
+      <image class="entry-arrow" src="/assets/icons/arrow-light.svg" mode="aspectFit" aria-hidden="{{true}}" />
+    </button>
+
+    <view class="collection-entries">
+      <button class="collection-entry" data-section="case" bindtap="openSection" hover-class="workbench-pressed">
+        <view class="workbench-icon case-icon"><image class="icon-art" src="/assets/icons/couch.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+        <image class="entry-arrow collection-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+        <view class="entry-copy">
+          <view class="entry-title">案例管理</view>
+          <view class="entry-description">上传换新照片</view>
+        </view>
+      </button>
+      <button class="collection-entry" data-section="fabric" bindtap="openSection" hover-class="workbench-pressed">
+        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/fabric.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+        <image class="entry-arrow collection-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+        <view class="entry-copy">
+          <view class="entry-title">布料管理</view>
+          <view class="entry-description">维护样本和编号</view>
+        </view>
+      </button>
+    </view>
+
+    <view class="workbench-menu">
+      <button class="menu-entry" bindtap="settings" hover-class="workbench-pressed">
+        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/document.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+        <view class="entry-copy">
+          <view class="entry-title">店铺资料</view>
+          <view class="entry-description">服务范围、电话、关于闰姐</view>
+        </view>
+        <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+      </button>
+      <button class="menu-entry" data-section="orders" bindtap="openSection" hover-class="workbench-pressed">
+        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/thread.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+        <view class="entry-copy">
+          <view class="entry-title">客户需求</view>
+          <view class="entry-description">查看留言、回复和补充资料</view>
+        </view>
+        <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+      </button>
+    </view>
+
+    <view wx:if="{{error}}" class="workbench-error retry-error" aria-role="alert">
+      <view class="entry-copy">客户需求更新失败。{{error}}</view>
+      <button size="mini" class="link" bindtap="load">重试</button>
+    </view>
+    <view class="lock-action">
+      <button size="mini" class="link lock-button" bindtap="lock">
+        <image class="lock-art" src="/assets/icons/shield.svg" mode="aspectFit" aria-hidden="{{true}}" />锁定工作台
+      </button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="list-heading">
+      <view class="workbench-heading">{{section === 'orders' ? '需求列表' : section === 'case' ? '换新案例' : '布料样本'}}</view>
+      <button wx:if="{{section !== 'orders'}}" class="primary new-content" bindtap="create">
+        {{section === 'case' ? '＋ 新建案例' : '＋ 新建布料'}}
+      </button>
+    </view>
+    <block wx:if="{{section === 'orders'}}">
+      <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{search}}"
+        placeholder="搜索称呼、电话、村庄或编号" placeholder-class="field-placeholder"
+        aria-label="搜索客户需求" maxlength="80" bindinput="search" bindconfirm="load" />
+      <view class="list-filters">
+        <button wx:for="{{filters}}" wx:key="value" class="chip {{status === item.value ? 'active' : ''}}"
+          aria-pressed="{{status === item.value}}" data-status="{{item.value}}" bindtap="status">{{item.label}}</button>
+      </view>
+    </block>
+    <block wx:else>
+      <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{contentQuery}}"
+        placeholder="{{section === 'case' ? '搜索案例名称、分类或地区' : '搜索布料名称、编号或颜色'}}"
+        placeholder-class="field-placeholder"
+        aria-label="{{section === 'case' ? '搜索案例' : '搜索布料'}}" maxlength="80" bindinput="contentSearch" bindconfirm="load" />
+      <view class="list-filters">
+        <button wx:for="{{publicationFilters}}" wx:key="value" class="chip {{publication === item.value ? 'active' : ''}}"
+          aria-pressed="{{publication === item.value}}" data-status="{{item.value}}" bindtap="contentStatus">{{item.label}}</button>
+      </view>
+    </block>
+
+    <view wx:if="{{error}}" class="workbench-error retry-error" aria-role="alert">
+      <view class="entry-copy">{{error}}</view>
+      <button size="mini" class="link" bindtap="load">重试</button>
+    </view>
+
+    <block wx:if="{{section === 'orders'}}">
+      <view wx:if="{{loading && !filteredOrders.length}}" class="list-state" aria-role="status">正在加载客户需求…</view>
+      <block wx:elif="{{filteredOrders.length}}">
+        <view class="list-count">{{loading ? '更新中…' : '本页 ' + filteredOrders.length + ' 条需求'}}</view>
+        <view class="workbench-results">
+          <button wx:for="{{filteredOrders}}" wx:key="id" class="result-row" data-id="{{item.id}}"
+            bindtap="order" hover-class="workbench-pressed" aria-label="{{item.name + '，' + (item.followUpLabel || item.replyLabel) + '，查看需求'}}">
+            <view class="result-body">
+              <view class="result-top">
+                <text class="result-title">{{item.name}} · {{item.sofaType || '沙发套'}}</text>
+                <text class="status-pill {{item.followUp === 'customer_updated' || (!item.followUp && !item.hasReply) ? 'status-waiting' : 'status-live'}}">{{item.followUpLabel || item.replyLabel}}</text>
+              </view>
+              <view wx:if="{{item.village || item.phone}}" class="result-meta">
+                <text wx:if="{{item.village}}">{{item.village}}</text>
+                <text wx:if="{{item.phone}}">{{item.phone}}</text>
+              </view>
+              <view wx:if="{{item.latestReply || item.needs}}" class="order-preview">
+                {{item.latestReply ? '已回复：' + item.latestReply : item.needs}}
+              </view>
+              <text wx:if="{{item.createdText}}" class="result-time">{{item.createdText}}</text>
+            </view>
+            <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+          </button>
+        </view>
+      </block>
+      <view wx:elif="{{!error}}" class="list-state">
+        <text>{{search || status ? '没有符合条件的需求' : '还没有收到客户需求'}}</text>
+        <button wx:if="{{search || status}}" size="mini" class="link" bindtap="clearOrderFilter">清除筛选</button>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view wx:if="{{section === 'fabric' && fabricNeedsPhotos && !loading && !error}}" class="fabric-setup-note">
+        待补实拍布料。上传真实色卡照片并填写编号后，即可发布样本。
+      </view>
+      <view wx:if="{{loading && !filteredContents.length}}" class="list-state" aria-role="status">正在加载{{section === 'case' ? '案例' : '布料'}}…</view>
+      <block wx:elif="{{filteredContents.length}}">
+        <view class="list-count">{{loading ? '更新中…' : '本页 ' + filteredContents.length + (section === 'case' ? ' 个案例' : ' 款布料')}}</view>
+        <view class="workbench-results">
+          <button wx:for="{{filteredContents}}" wx:key="id" class="result-row" data-id="{{item.id}}" bindtap="edit"
+            hover-class="workbench-pressed" aria-label="{{'编辑' + item.title + '，' + (item.published ? '已发布' : '未发布')}}">
+            <image wx:if="{{item.images && item.images.length}}" class="result-photo"
+              src="{{item.images[0].thumbnailUrl || item.images[0].url}}" mode="aspectFill" lazy-load="{{true}}" aria-hidden="{{true}}" />
+            <view wx:else class="result-photo result-placeholder">
+              <image class="icon-art" src="{{section === 'case' ? '/assets/icons/couch.svg' : '/assets/icons/fabric.svg'}}" mode="aspectFit" aria-hidden="{{true}}" />
+            </view>
+            <view class="result-body">
+              <view class="result-title">{{item.title}}</view>
+              <view wx:if="{{section === 'case' ? item.category || item.location : item.fabricCode || item.color}}" class="result-meta">
+                <text wx:if="{{section === 'case' ? item.category : item.fabricCode}}">{{section === 'case' ? item.category : item.fabricCode}}</text>
+                <text wx:if="{{section === 'case' ? item.location : item.color}}">{{section === 'case' ? item.location : item.color}}</text>
+              </view>
+              <view class="result-statuses">
+                <text class="status-pill {{item.published ? 'status-live' : 'status-neutral'}}">{{item.published ? '已发布' : '未发布'}}</text>
+                <text wx:if="{{section === 'fabric' && item.published && !item.available}}" class="status-pill status-waiting">暂不可选</text>
+              </view>
+            </view>
+            <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+          </button>
+        </view>
+      </block>
+      <view wx:elif="{{!error}}" class="list-state">
+        <text>{{contentQuery || publication ? '没有符合条件的内容' : section === 'case' ? '还没有换新案例' : '还没有布料样本'}}</text>
+        <button wx:if="{{contentQuery || publication}}" size="mini" class="link" bindtap="clearContentFilter">清除筛选</button>
+        <button wx:else size="mini" class="link" bindtap="create">{{section === 'case' ? '新建第一个案例' : '新建第一款布料'}}</button>
+      </view>
+    </block>
+  </block>
+  <view wx:if="{{authorized && section !== 'home' && (hasMore || pageNumber > 1)}}" class="workbench-pagination">
+    <button size="mini" class="secondary" bindtap="previousPage" disabled="{{pageNumber === 1 || loading}}">上一页</button>
+    <text aria-live="polite">第 {{pageNumber}} 页</text>
+    <button size="mini" class="secondary" bindtap="nextPage" disabled="{{!hasMore || loading}}">下一页</button>
+  </view>
+</view>

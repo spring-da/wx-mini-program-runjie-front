@@ -1,0 +1,73 @@
+<view wx:if="{{caseId}}" class="reaction-bar">
+    <button size="mini" class="reaction {{activity.liked ? 'selected' : ''}}" bindtap="react" data-kind="like"
+      hover-class="community-pressed" aria-pressed="{{activity.liked}}" disabled="{{!ready || loading || reacting || sending}}">
+      <view class="reaction-label">
+        <image class="reaction-icon" src="{{activity.liked ? '/assets/icons/heart-active.svg' : '/assets/icons/heart.svg'}}" aria-hidden="true" />
+        <text>{{activity.liked ? '已赞' : '点赞'}}</text>
+        <text wx:if="{{activity.likeCount}}" class="reaction-count">{{activity.likeCount}}</text>
+      </view>
+    </button>
+    <button size="mini" class="reaction {{activity.favorited ? 'selected' : ''}}" bindtap="react" data-kind="favorite"
+      hover-class="community-pressed" aria-pressed="{{activity.favorited}}" disabled="{{!ready || loading || reacting || sending}}">
+      <view class="reaction-label">
+        <image class="reaction-icon" src="{{activity.favorited ? '/assets/icons/bookmark-active.svg' : '/assets/icons/bookmark.svg'}}" aria-hidden="true" />
+        <text>{{activity.favorited ? '已收藏' : '收藏案例'}}</text>
+      </view>
+    </button>
+</view>
+<slot />
+<view wx:if="{{caseId}}" class="community">
+  <view class="comment-heading">
+    <view class="comment-title">
+      <text>案例交流</text>
+      <text wx:if="{{activity.commentCount}}" class="comment-count">{{activity.commentCount}} 条</text>
+    </view>
+    <button wx:if="{{!error}}" size="mini" class="text-button" bindtap="refresh"
+      disabled="{{loading || sending || reacting}}">刷新</button>
+  </view>
+  <view wx:if="{{error}}" class="community-error" aria-role="alert">
+    <text>{{error}}</text><button size="mini" class="text-button" bindtap="refresh" disabled="{{loading}}">重试</button>
+  </view>
+  <view wx:elif="{{loading && !ready}}" class="community-note">正在加载评论…</view>
+  <block wx:else>
+    <view wx:if="{{!comments.length}}" class="comment-empty">还没有评论，欢迎聊聊您喜欢的颜色或做法。</view>
+    <view wx:for="{{comments}}" wx:key="id" class="comment">
+      <view class="comment-top">
+        <text class="comment-author">{{item.author}}</text>
+        <text wx:if="{{item.merchant}}" class="merchant-label">店主</text>
+        <text class="comment-time">{{item.timeText}}</text>
+      </view>
+      <view wx:if="{{item.replyTo}}" class="comment-reply-to">回复 {{item.replyTo}}</view>
+      <view class="comment-text">{{item.text}}</view>
+      <view class="comment-tools">
+        <button size="mini" class="text-button" data-id="{{item.id}}" bindtap="reply" disabled="{{sending}}">回复</button>
+        <button wx:if="{{item.canDelete}}" size="mini" class="text-button" data-id="{{item.id}}" bindtap="remove"
+          disabled="{{sending || deleting}}">{{deleting === item.id ? '删除中…' : '删除'}}</button>
+      </view>
+    </view>
+    <view wx:if="{{hasMore || offset}}" class="comment-pages">
+      <button size="mini" class="text-button" bindtap="turnPage" data-step="-1" disabled="{{!offset || loading}}">上一页</button>
+      <text>{{offset / 10 + 1}}</text>
+      <button size="mini" class="text-button" bindtap="turnPage" data-step="1" disabled="{{!hasMore || loading}}">下一页</button>
+    </view>
+    <view class="comment-compose">
+      <view class="compose-label"><text>{{replyId ? '回复 ' + replyAuthor : '说说您的想法'}}</text>
+        <button wx:if="{{replyId}}" size="mini" class="text-button" bindtap="cancelReply" disabled="{{sending}}">取消回复</button>
+      </view>
+      <view class="compose-field">
+        <textarea class="comment-input" value="{{text}}" maxlength="500" focus="{{focused}}" bindinput="input" bindblur="blur"
+          placeholder="您喜欢这个案例的哪里？" placeholder-class="comment-placeholder" cursor-spacing="90"
+          disabled="{{sending || !ready}}" aria-label="评论内容，最多500字" />
+        <view class="comment-length">{{text.length}} / 500</view>
+      </view>
+      <view wx:if="{{sendError}}" class="community-error" aria-role="alert">{{sendError}}</view>
+      <view class="compose-footer">
+        <text class="community-note">评论公开，请勿留下电话或住址。</text>
+        <button size="mini" class="send-comment {{sending || !text || !ready || loading || reacting ? 'send-unavailable' : ''}}"
+          bindtap="send" hover-class="community-pressed" disabled="{{sending || !text || !ready || loading || reacting}}">
+          <view class="send-label">{{sending ? '发送中…' : '发表评论'}}</view>
+        </button>
+      </view>
+    </view>
+  </block>
+</view>

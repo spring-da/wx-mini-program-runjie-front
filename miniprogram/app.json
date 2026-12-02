@@ -1,0 +1,65 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/catalog/catalog",
+    "pages/consult/consult",
+    "pages/mine/mine",
+    "pages/detail/detail",
+    "pages/order/order",
+    "pages/admin/admin",
+    "pages/admin-order/admin-order",
+    "pages/editor/editor",
+    "pages/settings/settings",
+    "pages/carousel/carousel",
+    "pages/privacy/privacy",
+    "pages/favorites/favorites"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "闰姐沙发换衣铺",
+    "navigationBarBackgroundColor": "#F2EDE4",
+    "backgroundColor": "#F2EDE4"
+  },
+  "style": "v2",
+  "componentFramework": "glass-easel",
+  "lazyCodeLoading": "requiredComponents",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于您主动选择沙发换新咨询的服务位置"
+    }
+  },
+  "requiredPrivateInfos": ["chooseLocation"],
+  "sitemapLocation": "sitemap.json",
+  "tabBar": {
+    "color": "#766255",
+    "selectedColor": "#A64C2C",
+    "backgroundColor": "#FAF6EE",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/home.png",
+        "selectedIconPath": "assets/home-active.png"
+      },
+      {
+        "pagePath": "pages/catalog/catalog",
+        "text": "看案例",
+        "iconPath": "assets/gallery.png",
+        "selectedIconPath": "assets/gallery-active.png"
+      },
+      {
+        "pagePath": "pages/consult/consult",
+        "text": "留需求",
+        "iconPath": "assets/needle.png",
+        "selectedIconPath": "assets/needle-active.png"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "assets/user.png",
+        "selectedIconPath": "assets/user-active.png"
+      }
+    ]
+  }
+}

@@ -1,0 +1,430 @@
+page {
+  height: 100%;
+  overflow: hidden;
+}
+.consult-page.screen-page {
+  --consult-field-height: 46px;
+  position: fixed;
+  inset: 0;
+  height: auto !important;
+  box-sizing: border-box;
+  gap: 8px;
+}
+.consult-page .screen-heading {
+  padding: 0 2px 2px;
+}
+.consult-page .screen-title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.consult-page .screen-description {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.consult-scroll {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  height: 0;
+  overflow-y: auto;
+}
+.consult-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 100%;
+  padding: 2px 0 8px;
+  box-sizing: border-box;
+}
+.consult-content,
+.consult-footer {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+.consult-panel {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 12px 14px;
+}
+.contact-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px;
+}
+.consult-roomy .contact-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.consult-page.consult-roomy {
+  --consult-field-height: 50px;
+}
+.consult-roomy .consult-panel {
+  padding: 16px;
+}
+.consult-roomy .contact-fields {
+  gap: 12px;
+}
+.consult-roomy .contact-field {
+  gap: 7px;
+}
+.consult-roomy .location-heading {
+  margin-bottom: 11px;
+}
+.booking-message {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eeefe6;
+  color: var(--sage);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.form-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.4;
+}
+.form-section-title {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.form-section-meta {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+.is-invalid .contact-label,
+.is-invalid .form-section-title {
+  color: var(--brand);
+}
+.submit-error {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f4e6dc;
+  color: #813c25;
+  font-size: 13px;
+  line-height: 19px;
+}
+.contact-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.required {
+  font-size: 12px;
+  font-weight: 400;
+}
+.row-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--consult-field-height);
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 24px;
+  color: var(--ink);
+}
+.consult-panel .row-input:not(.field-active):not(.field-invalid) {
+  background: #f4eee3;
+}
+.location-heading {
+  margin-bottom: 8px;
+}
+.location-heading-copy {
+  min-width: 0;
+}
+.location-heading .form-section-meta {
+  margin-top: 3px;
+}
+.location-panel .choose-map {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 11px;
+  color: var(--sage);
+  background: var(--field-focus-fill);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.choose-map-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.chosen-map {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--consult-field-height);
+  padding: 0 5px 0 2px;
+  background: var(--field-focus-fill);
+  border-radius: 10px;
+}
+.chosen-map .location-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  width: 0 !important;
+  min-width: 0;
+  min-height: var(--consult-field-height);
+  padding: 0 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 14px;
+}
+.chosen-map .link {
+  flex: none;
+  min-width: 44px !important;
+}
+.location-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.location-details-link {
+  flex: none;
+  color: var(--sage);
+  font-size: 12px;
+}
+.location-sheet-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.location-sheet-address {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.location-sheet-field {
+  margin-top: 14px;
+}
+.location-sheet-field .row-input {
+  margin-top: 6px;
+}
+.map-error {
+  margin-top: 8px;
+  color: var(--brand);
+  font-size: 13px;
+}
+.consult-extras {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+.consult-extras > button.extra-entry {
+  flex: 1 1 0%;
+  width: 0 !important;
+  min-height: 60px;
+  padding: 8px 12px;
+  background: #eeefe6;
+  text-align: left;
+  border-radius: 12px;
+  color: var(--ink);
+}
+.extra-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.extra-heading image {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.extra-arrow {
+  margin-left: auto;
+  color: var(--muted);
+}
+.extra-summary {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.consult-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  background: var(--paper);
+}
+.consult-submit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.consent-control {
+  flex: none;
+}
+.consult-footer .privacy-row {
+  flex-wrap: nowrap;
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.consult-footer .dialog-link {
+  font-size: 12px;
+}
+.consult-submit-row button.submit-button {
+  flex: 1 1 0;
+  width: 0 !important;
+  height: 46px;
+  padding: 0 6px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(135, 62, 34, 0.09);
+}
+.submit-note {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.6;
+}
+.reference-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: #e9eee1;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.reference-row > view {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reference-row > text {
+  flex-shrink: 0;
+  color: var(--sage);
+}
+.reference-row button.link {
+  font-size: 12px;
+  min-width: 44px !important;
+}
+.consult-content .error {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.submitted {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  text-align: center;
+}
+.submitted-icon {
+  width: 52px;
+  height: 52px;
+  padding: 12px;
+  background: #e9eee5;
+  border-radius: 50%;
+}
+.submitted-title {
+  font-size: 24px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+.submitted-description {
+  margin: 4px 0 12px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.submitted > button {
+  flex-shrink: 0;
+}
+.screen-compact .submitted {
+  gap: 8px;
+}
+.screen-compact .submitted-icon {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+}
+.screen-compact .submitted-description {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.photo-guidance {
+  margin: 0 0 16px;
+}
+.consult-page .photo {
+  height: 88px;
+}
+.screen-compact .consult-content {
+  gap: 8px;
+}
+.consult-page.screen-compact {
+  --consult-field-height: 44px;
+  gap: 8px;
+}
+.consult-page.screen-compact .screen-heading {
+  display: none;
+}
+.screen-compact .consult-panel {
+  padding: 10px 12px;
+}
+.screen-compact .consult-extras > button.extra-entry {
+  min-height: 58px;
+  padding: 8px 9px;
+}
+.screen-compact .extra-heading {
+  gap: 5px;
+  font-size: 13px;
+}
+.screen-compact .extra-heading image {
+  width: 16px;
+  height: 16px;
+}

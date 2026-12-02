@@ -1,0 +1,100 @@
+<view class="action-screen">
+  <scroll-view class="action-scroll" scroll-y enhanced bounces="{{true}}" show-scrollbar="{{false}}"
+    scroll-into-view="{{scrollTarget}}" scroll-with-animation>
+    <view class="manage-page">
+      <view wx:if="{{loading}}" class="loading">正在读取首页轮播…</view>
+      <view wx:elif="{{!ready}}" class="manage-block manage-state">
+        <view class="manage-state-title">轮播图暂时没能加载</view>
+        <view class="manage-note">{{error}}</view>
+        <button size="mini" class="link" bindtap="load">重新加载</button>
+      </view>
+      <block wx:else>
+        <view class="manage-block carousel-summary">
+          <view class="manage-row">
+            <text class="manage-heading">{{slides.length ? '自定义轮播' : '自动精选案例'}}</text>
+            <text class="manage-pill {{slides.length ? 'is-live' : ''}}">{{slides.length ? slides.length + ' / ' + maxSlides + ' 张' : '自动'}}</text>
+          </view>
+          <view class="manage-note">{{slides.length ? '首页按列表顺序展示全部已保存的图片。' : '自动展示最多 4 个案例封面，可手动配置最多 ' + maxSlides + ' 张。'}}</view>
+          <view class="manage-section-actions carousel-actions">
+            <button class="secondary" bindtap="add" disabled="{{saving || uploading || slides.length >= maxSlides}}">添加轮播图</button>
+            <button wx:if="{{slides.length}}" size="mini" class="link" bindtap="resetSlides" disabled="{{saving || uploading}}">恢复自动</button>
+          </view>
+        </view>
+
+        <view wx:for="{{slides}}" wx:key="key" id="slide-{{item.key}}" class="carousel-card {{item.key === activeKey ? 'slide-open' : ''}}">
+          <button size="mini" class="slide-summary" data-index="{{index}}" bindtap="toggleSlide"
+            aria-expanded="{{item.key === activeKey}}" aria-label="第 {{index + 1}} 张，{{item.title || (caseById[item.caseId] ? caseById[item.caseId].title : '编辑轮播图')}}">
+            <view class="slide-thumb-wrap">
+              <image wx:if="{{item.upload || (caseById[item.caseId] && caseById[item.caseId].cover)}}" class="slide-thumb"
+                src="{{item.upload ? (item.upload.localPath || item.upload.thumbnailUrl || item.upload.url) : (caseById[item.caseId].cover.thumbnailUrl || caseById[item.caseId].cover.url)}}"
+                mode="aspectFill" lazy-load aria-hidden="true" />
+              <image wx:else class="slide-placeholder" src="/assets/icons/camera.svg" aria-hidden="true" />
+            </view>
+            <view class="slide-copy">
+              <view class="slide-title">{{item.title || (caseById[item.caseId] ? caseById[item.caseId].title : item.mediaId ? '店铺展示图' : '待选图片')}}</view>
+              <view class="manage-note">第 {{index + 1}} 张 · {{item.caseId && !caseById[item.caseId] ? '案例待重新选择' : item.mediaId ? '上传图片' : item.caseId ? '案例封面' : '待编辑'}}</view>
+            </view>
+            <text class="slide-chevron" aria-hidden="true">{{item.key === activeKey ? '⌃' : '›'}}</text>
+          </button>
+          <view wx:if="{{item.key === activeKey}}" class="slide-edit">
+            <view wx:if="{{item.upload || (caseById[item.caseId] && caseById[item.caseId].cover)}}" class="slide-crop">
+              <view class="manage-row">
+                <text class="slide-crop-title">首页裁切预览</text>
+                <view class="slide-crop-options">
+                  <button size="mini" class="link {{shortPreview ? '' : 'crop-selected'}}" data-shape="regular"
+                    bindtap="setPreviewShape" aria-pressed="{{!shortPreview}}">常规屏</button>
+                  <button size="mini" class="link {{shortPreview ? 'crop-selected' : ''}}" data-shape="short"
+                    bindtap="setPreviewShape" aria-pressed="{{shortPreview}}">短屏</button>
+                </view>
+              </view>
+              <button size="mini" class="slide-preview {{shortPreview ? 'slide-preview-short' : ''}}"
+                bindtap="previewPhoto" data-index="{{index}}" aria-label="查看第 {{index + 1}} 张完整照片">
+                <image class="slide-full"
+                  src="{{item.upload ? (item.upload.localPath || item.upload.thumbnailUrl || item.upload.url) : (caseById[item.caseId].cover.thumbnailUrl || caseById[item.caseId].cover.url)}}"
+                  mode="aspectFill" aria-hidden="true" />
+              </button>
+              <view class="manage-note slide-crop-note">模拟首页等比居中裁切。点击图片查看完整照片。</view>
+            </view>
+            <view class="manage-section-actions slide-source">
+              <button class="secondary" data-index="{{index}}" bindtap="photo" disabled="{{saving || uploading}}">
+                {{item.mediaId ? '更换图片' : '上传图片'}}
+              </button>
+              <picker range="{{cases}}" range-key="title" value="{{caseById[item.caseId] ? caseById[item.caseId].position : 0}}"
+                data-index="{{index}}" bindchange="selectCase" disabled="{{saving || uploading}}" class="slide-case-picker">
+                <view class="slide-pick-button field-control">{{item.caseId ? '更换关联案例' : '选择案例'}} ›</view>
+              </picker>
+            </view>
+            <view class="manage-note" wx:if="{{item.caseId && caseById[item.caseId]}}">在首页点击这张图，会打开「{{caseById[item.caseId].title}}」。</view>
+            <view class="manage-error" wx:elif="{{item.caseId}}">关联案例已下架，请重新选择。</view>
+            <view class="manage-note" wx:else>选中案例可使用封面并跳转详情。</view>
+            <view class="manage-field slide-field">
+              <text class="label">展示标题（选填）</text>
+              <input class="input" value="{{item.title}}" placeholder="{{caseById[item.caseId] ? caseById[item.caseId].title : '默认显示店铺名称'}}"
+                placeholder-class="field-placeholder"
+                maxlength="60" data-index="{{index}}" bindinput="titleInput" bindkeyboardheightchange="keyboardChange" bindblur="fieldBlur"
+                disabled="{{saving || uploading}}" aria-label="展示标题" />
+            </view>
+            <view class="slide-tools">
+              <button wx:if="{{slides.length > 1}}" size="mini" class="link" bindtap="move" data-index="{{index}}" data-step="-1"
+                disabled="{{index === 0 || saving || uploading}}">上移</button>
+              <button wx:if="{{slides.length > 1}}" size="mini" class="link" bindtap="move" data-index="{{index}}" data-step="1"
+                disabled="{{index === slides.length - 1 || saving || uploading}}">下移</button>
+              <button wx:if="{{item.mediaId && item.caseId}}" size="mini" class="link" bindtap="clearPhoto" data-index="{{index}}"
+                disabled="{{saving || uploading}}">改用封面</button>
+              <button size="mini" class="link slide-remove" bindtap="remove" data-index="{{index}}"
+                disabled="{{saving || uploading}}">移除</button>
+            </view>
+          </view>
+        </view>
+
+      </block>
+    </view>
+  </scroll-view>
+  <view wx:if="{{ready && !fieldFocused}}" class="manage-footer">
+    <view class="manage-footer-inner">
+      <view wx:if="{{error}}" class="manage-error" aria-role="alert">{{error}}</view>
+      <view wx:else class="manage-note">{{dirty ? '有未保存的改动' : '当前顺序已保存'}}</view>
+      <button class="primary" bindtap="save" loading="{{saving}}" disabled="{{!dirty || saving || uploading}}">保存并更新首页</button>
+    </view>
+  </view>
+</view>

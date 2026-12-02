@@ -1,0 +1,22 @@
+# Dependencies and generated files
+node_modules/
+.cache/
+miniprogram_npm/
+/dist/
+/coverage/
+*.tsbuildinfo
+*.log
+
+# Local configuration
+/.env
+/.env.*
+!/.env.example
+!/.env.*.example
+/project.private.config.json
+/miniprogram/config.local.ts
+
+# Editor and OS files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

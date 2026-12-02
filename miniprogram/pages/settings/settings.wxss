@@ -1,0 +1,17 @@
+@import '../../styles/workbench.wxss';
+
+.shop-sections {
+  margin: 0 0 14px;
+}
+.shop-sections .tab {
+  font-size: 14px;
+}
+.shop-states {
+  row-gap: 6px;
+}
+.manage-field .manage-error {
+  margin-top: 6px;
+}
+.manage-field .shop-introduction {
+  height: 168px;
+}

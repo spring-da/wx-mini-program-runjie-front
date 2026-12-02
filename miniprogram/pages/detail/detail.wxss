@@ -1,0 +1,249 @@
+.detail-content {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 16px 24px;
+}
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.detail-heading {
+  flex: 1;
+  min-width: 0;
+}
+.detail-kicker {
+  margin-bottom: 6px;
+  color: var(--sage);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.detail-title {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.detail-tag {
+  padding: 3px 9px;
+  border-radius: 6px;
+  color: var(--sage);
+  background: #e5ebe1;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.detail-tag.style-badge {
+  color: var(--muted);
+  background: #eae3d7;
+}
+.detail-header .detail-share {
+  flex: none;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--sage);
+  font-size: 13px;
+}
+.share-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 42px;
+}
+.share-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.feature-photo {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.feature-photo .detail-image {
+  margin: 0;
+  border-radius: 0;
+}
+.case-gallery {
+  height: min(66vw, 380px);
+  background: #eee9df;
+}
+.case-feature {
+  padding: 5px 5px 0;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.case-feature .case-gallery {
+  overflow: hidden;
+  border-radius: 11px;
+}
+.case-gallery .detail-image {
+  height: 100%;
+}
+.photo-comparison {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.photo-comparison .comparison-button {
+  flex: 1;
+  width: 0 !important;
+  min-height: 44px;
+  line-height: 1.4;
+  background: var(--surface);
+  color: var(--ink);
+}
+.photo-comparison .selected {
+  background: var(--field-focus-fill);
+  color: var(--sage);
+}
+.fabric-feature .feature-image-well {
+  border-bottom: 1px solid var(--line);
+  background: #48352b;
+}
+.fabric-feature .detail-image {
+  height: min(60vw, 340px);
+  background: #48352b;
+}
+.fabric-detail-label {
+  color: #645649;
+  font-size: 12px;
+}
+.more-image-label {
+  display: block;
+  margin-top: 4px;
+}
+.photo-instruction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.photo-instruction .link {
+  min-height: 44px;
+}
+.detail-photo-fallback {
+  padding: 36px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+.case-story {
+  margin-top: 16px;
+  padding: 15px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.case-section-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.case-description {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.case-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.case-spec {
+  flex: 1 1 40%;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+.case-size {
+  flex-basis: 100%;
+}
+.spec-label,
+.spec-value {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.spec-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.spec-value {
+  font-size: 14px;
+  margin-top: 2px;
+}
+.fact-row {
+  display: flex;
+  gap: 24rpx;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid var(--line);
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+.fact-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.fact-label {
+  color: var(--muted);
+  flex: 0 0 150rpx;
+}
+.fact-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fabric-facts .fact-label {
+  flex-basis: 132rpx;
+}
+.fabric-facts .fact-row:last-child {
+  padding-bottom: 8rpx;
+}
+.card .fabric-facts .preline {
+  font-size: inherit;
+  line-height: inherit;
+}
+.detail-image {
+  width: 100%;
+  display: block;
+  border-radius: 28rpx;
+  margin-top: 22rpx;
+  background: #eee9df;
+  min-height: 120rpx;
+}
+.card .subtitle {
+  font-family: inherit;
+  font-size: 32rpx;
+}
+.card {
+  padding: 32rpx 28rpx;
+}
+.card .preline {
+  font-size: 30rpx;
+  line-height: 1.9;
+}
+.fixed-action .secondary {
+  flex: 0.8;
+}
+.fixed-action .primary {
+  flex: 1.2;
+}
+.fixed-action .detail-contact {
+  font-size: 28rpx;
+}

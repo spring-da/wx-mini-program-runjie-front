@@ -1,0 +1,9 @@
+{
+  "desc": "仅公开展示内容可索引",
+  "rules": [
+    { "action": "allow", "page": "pages/index/index" },
+    { "action": "allow", "page": "pages/catalog/catalog" },
+    { "action": "allow", "page": "pages/detail/detail" },
+    { "action": "disallow", "page": "*" }
+  ]
+}

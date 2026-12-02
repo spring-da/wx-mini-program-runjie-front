@@ -1,0 +1,111 @@
+<view class="detail-page action-screen">
+  <scroll-view class="detail-scroll action-scroll" scroll-y enhanced bounces="{{true}}" show-scrollbar="{{false}}">
+    <view class="page detail-content">
+      <view wx:if="{{loading}}" class="loading">正在加载…</view>
+      <view wx:if="{{error}}" class="error">{{error}}
+        <button wx:if="{{unavailable}}" size="mini" class="link" bindtap="catalog">看看其他案例</button>
+        <button wx:else size="mini" class="link" bindtap="load">重试</button>
+      </view>
+      <block wx:if="{{item}}">
+        <view class="detail-header">
+          <view class="detail-heading">
+            <view wx:if="{{draftPreview}}" class="detail-kicker">发布预览 · 仅自己可见</view>
+            <view wx:elif="{{item.kind === 'fabric' && item.fabricCode}}" class="detail-kicker">{{item.fabricCode}}</view>
+            <view class="detail-title">{{item.title || (item.kind === 'case' ? '未填写案例标题' : '布料样本')}}</view>
+            <view class="detail-tags">
+              <text class="detail-tag">{{item.kind === 'case' ? item.category || '沙发套定制' : item.available ? '可咨询' : '暂不可选'}}</text>
+              <text wx:if="{{item.kind === 'case' && item.style}}" class="detail-tag style-badge">{{item.style}}</text>
+            </view>
+          </view>
+          <button wx:if="{{!draftPreview}}" size="mini" class="detail-share" open-type="share"
+            hover-class="press-feedback" aria-label="分享给朋友">
+            <view class="share-label"><image class="share-icon" src="/assets/icons/share.svg" aria-hidden="true" /><text>分享</text></view>
+          </button>
+        </view>
+        <view wx:if="{{item.kind === 'case' && item.beforeImages.length}}" class="photo-comparison">
+          <button size="mini" class="comparison-button {{compareBefore ? '' : 'selected'}}" data-group="after"
+            bindtap="showComparison" aria-pressed="{{!compareBefore}}">换套后</button>
+          <button size="mini" class="comparison-button {{compareBefore ? 'selected' : ''}}" data-group="before"
+            bindtap="showComparison" aria-pressed="{{compareBefore}}">换套前</button>
+        </view>
+        <view wx:if="{{compareBefore ? item.beforeImages.length : item.images.length}}" class="feature-photo {{item.kind === 'fabric' ? 'fabric-feature' : 'case-feature'}}">
+          <swiper wx:if="{{item.kind === 'case'}}" class="case-gallery" current="{{photoIndex}}" bindchange="galleryChange"
+            aria-label="案例照片，可左右滑动">
+            <swiper-item wx:for="{{compareBefore ? item.beforeImages : item.images}}" wx:for-item="photoItem" wx:key="id">
+              <image wx:if="{{!failedImages[photoItem.id]}}" class="detail-image"
+                src="{{photoItem.localPath || photoItem.thumbnailUrl || photoItem.url}}" mode="aspectFit" lazy-load
+                data-key="{{photoItem.id}}" data-url="{{photoItem.localPath || photoItem.thumbnailUrl || photoItem.url}}"
+                data-before="{{compareBefore}}" data-index="{{index}}" bindtap="photo" binderror="imageError"
+                aria-label="查看第{{index + 1}}张案例大图" />
+              <view wx:else class="detail-photo-fallback">照片暂未显示
+                <button size="mini" class="link" data-key="{{photoItem.id}}" bindtap="retryImage">重试加载</button>
+              </view>
+            </swiper-item>
+          </swiper>
+          <block wx:else>
+            <view wx:if="{{!failedImages.cover}}" class="feature-image-well">
+              <image class="detail-image" src="{{item.images[0].url}}"
+                mode="{{item.kind === 'fabric' ? 'aspectFill' : 'widthFix'}}" data-index="0"
+                data-key="cover" data-url="{{item.images[0].url}}" bindtap="photo"
+                binderror="imageError" aria-label="查看大图：{{item.title}}" />
+            </view>
+            <view wx:else class="detail-photo-fallback">照片暂未显示
+              <button size="mini" class="link" bindtap="load">重试加载</button>
+            </view>
+          </block>
+          <view wx:if="{{item.kind === 'case'}}" class="photo-instruction">
+            <text>{{(compareBefore ? item.beforeImages.length : item.images.length) > 1 ? photoIndex + 1 + ' / ' + (compareBefore ? item.beforeImages.length : item.images.length) : '实拍照片'}}</text>
+            <button size="mini" class="link" data-before="{{compareBefore}}" data-index="{{photoIndex}}" bindtap="photo">查看大图 ›</button>
+          </view>
+          <view wx:elif="{{!failedImages.cover}}" class="photo-instruction">
+            <text wx:if="{{item.images[0].illustration}}" class="fabric-detail-label">布料示意</text>
+            <text wx:else>{{item.images.length}} {{item.kind === 'fabric' ? '张布料图' : '张实拍'}}</text>
+            <button size="mini" class="link" data-index="0" bindtap="photo">{{item.kind === 'fabric' ? '看纹理大图' : '查看大图'}} ›</button>
+          </view>
+        </view>
+        <case-community wx:if="{{item.kind === 'case'}}" case-id="{{draftPreview ? '' : item.id}}">
+          <view class="case-story">
+            <view class="case-section-title">换新做法</view>
+            <view class="case-description">{{item.description || '具体做法可以电话与闰姐聊聊。'}}</view>
+            <view class="case-specs">
+              <view wx:if="{{item.location}}" class="case-spec">
+                <text class="spec-label">案例地址</text><text class="spec-value">{{item.location}}</text>
+              </view>
+              <view wx:if="{{item.color}}" class="case-spec">
+                <text class="spec-label">颜色</text><text class="spec-value">{{item.color}}</text>
+              </view>
+              <view class="case-spec case-size">
+                <text class="spec-label">尺寸</text><text class="spec-value">{{item.dimensions || '按您家的沙发实测定制'}}</text>
+              </view>
+            </view>
+          </view>
+        </case-community>
+        <view wx:if="{{item.kind === 'fabric' && item.images.length > 1}}" class="section">
+          <view class="subtitle">更多布料图</view>
+          <block wx:for="{{item.images}}" wx:for-item="photoItem" wx:key="id">
+            <view wx:if="{{index > 0 && !failedImages[photoItem.id]}}">
+              <image class="detail-image" src="{{photoItem.url}}" mode="widthFix" lazy-load
+                data-index="{{index}}" data-key="{{photoItem.id}}" data-url="{{photoItem.url}}"
+                bindtap="photo" binderror="imageError" aria-label="查看第{{index + 1}}张大图" />
+              <text wx:if="{{photoItem.illustration}}" class="fabric-detail-label more-image-label">布料示意</text>
+            </view>
+          </block>
+        </view>
+        <view wx:if="{{item.kind === 'fabric'}}" class="card section stack">
+          <view class="subtitle">布料说明</view>
+          <view wx:if="{{item.color || item.material || item.care}}" class="fabric-facts">
+            <view wx:if="{{item.color}}" class="fact-row"><text class="fact-label">颜色</text><text class="fact-value">{{item.color}}</text></view>
+            <view wx:if="{{item.material}}" class="fact-row"><text class="fact-label">材质</text><text class="fact-value">{{item.material}}</text></view>
+            <view wx:if="{{item.care}}" class="fact-row"><text class="fact-label">清洗建议</text><text class="fact-value preline">{{item.care}}</text></view>
+          </view>
+          <view wx:if="{{item.description}}" class="preline">{{item.description}}</view>
+          <view class="note">屏幕显示可能存在色差，颜色、手感及适用性以实物沟通确认为准。</view>
+        </view>
+      </block>
+    </view>
+  </scroll-view>
+  <view wx:if="{{item && !draftPreview}}" class="fixed-action">
+    <button wx:if="{{settings.phone}}" class="detail-contact primary" bindtap="phone">电话咨询</button>
+    <button class="detail-contact {{settings.phone ? 'secondary' : 'primary'}}" bindtap="consult">{{item.kind === 'case' ? '参考此款咨询' : item.available ? '咨询这款布料' : '咨询相近布料'}}</button>
+  </view>
+</view>

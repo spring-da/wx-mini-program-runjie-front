@@ -1,0 +1,20 @@
+@import './styles/base.wxss';
+@import './styles/atelier.wxss';
+@import './styles/mobile.wxss';
+@import './styles/polish.wxss';
+
+.list-tail {
+  padding: 8px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.list-tail-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.list-tail-actions button {
+  min-height: 44px;
+  padding: 0 12px;
+}
