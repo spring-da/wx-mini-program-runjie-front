@@ -6,7 +6,7 @@
     "typecheck": "tsc --noEmit",
     "check": "node scripts/check.mjs",
     "smoke": "node scripts/smoke.cjs",
-    "test:mobile": "node scripts/test-mobile-ui.cjs && node scripts/test-tab-cache.cjs && node scripts/test-list-compat.cjs"
+    "test:mobile": "node scripts/test-mobile-ui.cjs && node scripts/test-tab-cache.cjs && node scripts/test-list-compat.cjs && node scripts/test-workbench-features.cjs"
   },
   "keywords": [],
   "author": "",

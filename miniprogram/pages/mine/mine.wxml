@@ -42,7 +42,26 @@
       <button size="mini" class="outline" bindtap="consult">留个需求</button>
     </view>
   </view>
-  <view class="page-overlays"><bottom-sheet visible="{{serviceSheet}}" title="服务范围与联系时段" body-height="{{196}}" bind:close="closeService">
+  <view class="page-overlays"><bottom-sheet visible="{{serviceSheet}}" title="服务范围与联系时段"
+    body-height="{{(settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 340 : 196}}" bind:close="closeService">
     <view class="sheet-label">服务范围</view><view class="sheet-copy">{{settings.serviceArea}}</view><view class="sheet-note">{{settings.contactHours}}</view>
+    <view wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}" class="wechat-card">
+      <view class="wechat-card-row">
+        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="wechat-qr-button"
+          bindtap="previewWechatQr" aria-label="点击放大闰姐微信二维码">
+          <image class="wechat-qr-image" src="{{settings.wechatQr.thumbnailUrl || settings.wechatQr.url}}"
+            mode="aspectFit" show-menu-by-longpress="{{true}}" />
+        </button>
+        <view class="wechat-copy-col">
+          <view class="wechat-title">加闰姐微信发沙发照片</view>
+          <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
+          <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按识别二维码或点图放大' : '复制微信号即可添加好友'}}</view>
+        </view>
+      </view>
+      <view class="wechat-actions">
+        <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
+        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="secondary" bindtap="saveWechatQr">保存二维码</button>
+      </view>
+    </view>
   </bottom-sheet></view>
 </view>

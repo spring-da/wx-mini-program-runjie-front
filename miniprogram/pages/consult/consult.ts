@@ -1,4 +1,4 @@
-import { api, chooseUploads, notify, message, preview, call, preparePhotoPreviews } from '../../services/api'
+import { api, chooseUploads, copyWechat, notify, message, preview, call, preparePhotoPreviews, savePublicImage } from '../../services/api'
 import { InquiryLocation, Media, Settings, Order, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, validPhone } from '../../services/models'
 import { chooseInquiryLocation } from '../../services/inquiry-location'
 import { screenLayout } from '../../utils/layout'
@@ -428,5 +428,22 @@ Page({
   },
   phone() {
     call(this.data.settings.phone)
+  },
+  copyWechat() {
+    copyWechat(this.data.settings.wechatId)
+  },
+  async previewWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.loadSettings()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) await preview([fresh])
+  },
+  async saveWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.loadSettings()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) await savePublicImage(fresh)
   },
 })

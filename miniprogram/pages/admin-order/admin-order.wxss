@@ -76,3 +76,44 @@ button.reply-photo {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+button.copy-phone-link {
+  min-width: 0 !important;
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 13px;
+}
+.follow-up-updated-hint {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6ebe4;
+  color: #8a422c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.note-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+button.note-preset {
+  width: auto !important;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  margin: 0 !important;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #f8f3eb;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 30px;
+}
+.manage-field .note-input {
+  height: 86px;
+}
+.note-footer-note {
+  margin: 8px 0;
+}

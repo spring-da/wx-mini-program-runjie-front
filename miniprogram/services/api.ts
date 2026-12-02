@@ -384,6 +384,55 @@ export async function preview(images: Media[], index = 0, admin = false, showMen
     preparingPhoto = false
   }
 }
+export function copyWechat(wechatId?: string) {
+  const value = (wechatId || '').trim()
+  if (!value) {
+    wx.showToast({ title: '微信号待闰姐补充', icon: 'none' })
+    return
+  }
+  wx.setClipboardData({
+    data: value,
+    success: () => wx.showToast({ title: '微信号已复制', icon: 'success' }),
+    fail: () => wx.showToast({ title: '复制失败，请长按微信号复制', icon: 'none' }),
+  })
+}
+export async function savePublicImage(image?: Media | null) {
+  if (!image?.localPath && !image?.url) return
+  try {
+    await requirePrivacy()
+  } catch (e) {
+    notify(e)
+    return
+  }
+  wx.showLoading({ title: '正在保存', mask: true })
+  let savedPath = ''
+  try {
+    savedPath = await downloadPublicPreview(image)
+  } catch (e) {
+    wx.hideLoading()
+    notify(e)
+    return
+  }
+  wx.hideLoading()
+  await new Promise<void>((resolve) => {
+    wx.saveImageToPhotosAlbum({
+      filePath: savedPath,
+      success: () => {
+        wx.showToast({ title: '二维码已保存到相册', icon: 'success' })
+        resolve()
+      },
+      fail: (err) => {
+        if (err?.errMsg?.includes('cancel')) {
+          resolve()
+          return
+        }
+        wx.showToast({ title: '可长按大图直接识别或保存', icon: 'none' })
+        void preview([image], 0, false, true)
+        resolve()
+      },
+    })
+  })
+}
 export function call(phone: string) {
   if (phone) {
     wx.makePhoneCall({

@@ -1,5 +1,5 @@
-import { adminApi, api, message } from '../../services/api'
-import { Settings, defaultSettings, hasServiceArea, validPhone } from '../../services/models'
+import { adminApi, api, chooseUploads, message, preview } from '../../services/api'
+import { Settings, defaultSettings, hasServiceArea, imageLinksNeedRefresh, validPhone } from '../../services/models'
 import { markUpdated } from '../../services/updates'
 import { guardUnsavedChanges } from '../../utils/unsaved'
 
@@ -16,6 +16,10 @@ Page({
     loading: true,
     ready: false,
     busy: false,
+    uploading: false,
+    notifyConfigured: false,
+    testingNotify: false,
+    notifyResult: '',
     dirty: false,
     fieldFocused: false,
     activeField: '',
@@ -41,9 +45,17 @@ Page({
   async load() {
     this.setData({ loading: true, ready: false, error: '' })
     try {
-      await adminApi('/admin/session')
+      const session = await adminApi<{ unlocked: boolean; notifyConfigured?: boolean }>('/admin/session')
       const form = await api<Settings>('/settings')
-      this.setData({ form, serviceAreaReady: hasServiceArea(form.serviceArea), ready: true, dirty: false, errorField: '' })
+      this.setData({
+        form,
+        notifyConfigured: !!session?.notifyConfigured,
+        notifyResult: '',
+        serviceAreaReady: hasServiceArea(form.serviceArea),
+        ready: true,
+        dirty: false,
+        errorField: '',
+      })
     } catch (e) {
       this.setData({ error: message(e) })
     } finally {
@@ -52,10 +64,64 @@ Page({
   },
   input(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     const field = e.currentTarget.dataset.field as keyof Settings
-    if (this.data.form[field] === e.detail.value) return
+    if ((this.data.form[field] || '') === e.detail.value) return
     this.setData({ ['form.' + field]: e.detail.value })
     if (field === 'serviceArea') this.setData({ serviceAreaReady: hasServiceArea(e.detail.value) })
     this.changed(field)
+  },
+  async uploadQr() {
+    if (this.data.busy || this.data.uploading) return
+    this.setData({ uploading: true })
+    try {
+      const uploaded = await chooseUploads('shop', 1)
+      if (!uploaded.length || this.disposed) return
+      const qr = uploaded[0]
+      this.setData({ 'form.wechatQrMediaId': qr.id, 'form.wechatQr': qr })
+      this.changed('wechatQrMediaId')
+    } catch (e) {
+      if (!this.disposed) wx.showToast({ title: message(e), icon: 'none' })
+    } finally {
+      if (!this.disposed) this.setData({ uploading: false })
+    }
+  },
+  removeQr() {
+    if (this.data.busy || this.data.uploading) return
+    if (!this.data.form.wechatQrMediaId && !this.data.form.wechatQr) return
+    this.setData({ 'form.wechatQrMediaId': '', 'form.wechatQr': null })
+    this.changed('wechatQrMediaId')
+  },
+  async previewQr() {
+    const qr = this.data.form.wechatQr
+    if (!qr) return
+    if (!qr.localPath && imageLinksNeedRefresh([qr.url])) {
+      try {
+        const fresh = await api<Settings>('/settings')
+        if (fresh.wechatQr && !this.disposed) this.setData({ 'form.wechatQr': fresh.wechatQr })
+      } catch {
+        // Keep the existing image candidate so preview can report if expired.
+      }
+    }
+    const current = this.data.form.wechatQr
+    if (!this.disposed && current) await preview([current])
+  },
+  async testNotify() {
+    if (this.data.busy || this.data.testingNotify || !this.data.notifyConfigured) return
+    this.setData({ testingNotify: true, notifyResult: '' })
+    try {
+      await adminApi('/admin/notify/test', 'POST', {})
+      if (!this.disposed) {
+        this.setData({ notifyResult: '测试提醒已发送，请检查接收端消息。' })
+        wx.showToast({ title: '测试提醒已发送', icon: 'success' })
+      }
+    } catch (e) {
+      if (!this.disposed) {
+        const text = message(e)
+        this.setData({ notifyResult: text })
+        wx.showToast({ title: text, icon: 'none' })
+      }
+    } finally {
+      if (!this.disposed) this.setData({ testingNotify: false })
+    }
   },
   state(e: WechatMiniprogram.BaseEvent) {
     const id = e.currentTarget.dataset.id
@@ -72,7 +138,7 @@ Page({
   },
   selectSection(e: WechatMiniprogram.BaseEvent) {
     const section = e.currentTarget.dataset.section
-    if (this.data.busy || !sections.some((item) => item.id === section)) return
+    if (this.data.busy || this.data.uploading || !sections.some((item) => item.id === section)) return
     this.setData({ section, fieldFocused: false, activeField: '' })
   },
   keyboardChange(e: WechatMiniprogram.CustomEvent<{ height: number }>) {
@@ -85,9 +151,11 @@ Page({
     if (this.data.activeField === e.currentTarget.dataset.field) this.setData({ activeField: '', fieldFocused: false })
   },
   async save() {
-    if (this.data.busy || !this.data.ready) return
+    if (this.data.busy || this.data.uploading || !this.data.ready) return
     const name = this.data.form.name.trim()
     const phone = this.data.form.phone.trim()
+    const wechatId = (this.data.form.wechatId || '').trim()
+    const wechatQrMediaId = (this.data.form.wechatQrMediaId || '').trim()
     if ([...name].length < 2) {
       this.setData({ section: 'home', errorField: 'name', error: '店铺名称至少填写 2 个字' })
       return
@@ -98,7 +166,14 @@ Page({
     }
     this.setData({ busy: true, error: '', errorField: '' })
     try {
-      const form = await adminApi<Settings>('/admin/settings', 'PUT', { ...this.data.form, name, phone })
+      const { wechatQr: _qr, ...payload } = this.data.form
+      const form = await adminApi<Settings>('/admin/settings', 'PUT', {
+        ...payload,
+        name,
+        phone,
+        wechatId,
+        wechatQrMediaId,
+      })
       markUpdated('settings')
       if (this.disposed) return
       this.setData({ form, serviceAreaReady: hasServiceArea(form.serviceArea), dirty: false, fieldFocused: false })

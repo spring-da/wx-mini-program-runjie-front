@@ -1,47 +1,69 @@
 <view
   class="page screen-page consult-page {{compact ? 'screen-compact' : ''}} {{viewportHeight >= 620 ? 'consult-roomy' : ''}}"
 >
-  <view wx:if="{{successId}}" class="submitted">
-    <view class="submitted-symbol"
-      ><image class="submitted-icon" src="/assets/icons/check.svg"
-    /></view>
-    <view class="submitted-title">需求已提交</view>
-    <view class="submitted-description">
-      <view>闰姐会按您留下的电话联系，文字回复可在「我的咨询」查看。</view>
-      <view wx:if="{{settings.replyWindow}}">预计回复 · {{settings.replyWindow}}</view>
+  <scroll-view wx:if="{{successId}}" class="consult-scroll submitted-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="submitted">
+      <view class="submitted-symbol"
+        ><image class="submitted-icon" src="/assets/icons/check.svg"
+      /></view>
+      <view class="submitted-title">需求已提交</view>
+      <view class="submitted-description">
+        <view>闰姐会按您留下的电话联系，文字回复可在「我的咨询」查看。</view>
+        <view wx:if="{{settings.replyWindow}}">预计回复 · {{settings.replyWindow}}</view>
+      </view>
+      <view wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}" class="wechat-card submitted-wechat">
+        <view class="wechat-card-row">
+          <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" hover-class="press-feedback" hover-start-time="0"
+            hover-stay-time="100" size="mini" class="wechat-qr-button" bindtap="previewWechatQr" aria-label="点击放大闰姐微信二维码">
+            <image class="wechat-qr-image" src="{{settings.wechatQr.thumbnailUrl || settings.wechatQr.url}}"
+              mode="aspectFit" show-menu-by-longpress="{{true}}" />
+          </button>
+          <view class="wechat-copy-col">
+            <view class="wechat-title">加闰姐微信随时沟通</view>
+            <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
+            <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按识别二维码或点图放大' : '复制微信号即可添加好友'}}</view>
+          </view>
+        </view>
+        <view class="wechat-actions">
+          <button wx:if="{{settings.wechatId}}" hover-class="press-feedback" hover-start-time="0" hover-stay-time="100"
+            size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
+          <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" hover-class="press-feedback" hover-start-time="0"
+            hover-stay-time="100" size="mini" class="secondary" bindtap="saveWechatQr">保存二维码</button>
+        </view>
+      </view>
+      <button
+        hover-class="press-feedback"
+        hover-start-time="0"
+        hover-stay-time="100"
+        size="mini"
+        class="primary"
+        bindtap="viewOrder"
+      >
+        查看我的需求
+      </button>
+      <button
+        hover-class="press-feedback"
+        hover-start-time="0"
+        hover-stay-time="100"
+        size="mini"
+        wx:if="{{settings.phone}}"
+        class="outline"
+        bindtap="phone"
+      >
+        电话联系闰姐
+      </button>
+      <button
+        hover-class="press-feedback"
+        hover-start-time="0"
+        hover-stay-time="100"
+        size="mini"
+        class="link submitted-again"
+        bindtap="again"
+      >
+        再留一个需求
+      </button>
     </view>
-    <button
-      hover-class="press-feedback"
-      hover-start-time="0"
-      hover-stay-time="100"
-      size="mini"
-      class="primary"
-      bindtap="viewOrder"
-    >
-      查看我的需求
-    </button>
-    <button
-      hover-class="press-feedback"
-      hover-start-time="0"
-      hover-stay-time="100"
-      size="mini"
-      wx:if="{{settings.phone}}"
-      class="outline"
-      bindtap="phone"
-    >
-      电话联系闰姐
-    </button>
-    <button
-      hover-class="press-feedback"
-      hover-start-time="0"
-      hover-stay-time="100"
-      size="mini"
-      class="link"
-      bindtap="again"
-    >
-      再留一个需求
-    </button>
-  </view>
+  </scroll-view>
   <block wx:else>
     <scroll-view class="consult-scroll" scroll-y enhanced show-scrollbar="{{false}}"
       scroll-into-view="{{invalidField ? 'consult-' + invalidField : ''}}">

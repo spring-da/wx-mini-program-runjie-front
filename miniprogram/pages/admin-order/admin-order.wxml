@@ -16,6 +16,7 @@
       <view class="reply-contact">
         <image src="/assets/icons/phone.svg" class="contact-icon" aria-hidden="true" />
         <text>{{order.phone}}</text>
+        <button size="mini" class="link copy-phone-link" bindtap="copyPhone">复制</button>
         <text wx:if="{{order.village}}" class="manage-note">· {{order.village}}</text>
       </view>
       <view wx:if="{{order.location}}" class="manage-location">
@@ -45,6 +46,7 @@
       <button wx:if="{{order.followUp}}" size="mini" class="link follow-up-reset" data-status="" bindtap="setFollowUp" disabled="{{busy}}">
         清除跟进标记
       </button>
+      <view wx:if="{{order.followUp === 'customer_updated'}}" class="follow-up-updated-hint">客户刚刚补充了资料或照片，请查看后点选「已电话联系」更新状态。</view>
       <view wx:if="{{busy === 'follow_up'}}" class="manage-note" aria-role="status">正在保存跟进状态…</view>
       <view wx:if="{{followUpError}}" class="manage-error" aria-role="alert">{{followUpError}}</view>
     </view>
@@ -60,6 +62,25 @@
           <image class="reply-photo-image" src="{{item.previewPath}}" mode="aspectFill" lazy-load />
         </button>
       </view>
+    </view>
+
+    <view class="manage-block">
+      <view class="manage-row">
+        <text class="manage-heading">店主私密备注</text>
+        <text class="manage-note">{{noteText.length}} / 1000</text>
+      </view>
+      <view class="note-presets">
+        <button wx:for="{{notePresets}}" wx:key="*this" size="mini" class="note-preset"
+          data-preset="{{item}}" bindtap="appendNotePreset" disabled="{{busy}}">+ {{item}}</button>
+      </view>
+      <view class="manage-field">
+        <textarea class="textarea note-input" value="{{noteText}}" bindinput="noteInput" maxlength="1000"
+          placeholder="记录量尺时间、布料偏好或预算（仅闰姐自己可见，客户看不到）" placeholder-class="field-placeholder"
+          disabled="{{busy}}" aria-label="店主私密备注" />
+      </view>
+      <view wx:if="{{noteError}}" class="manage-error reply-error" aria-role="alert">{{noteError}}</view>
+      <view class="manage-note note-footer-note">仅工作台内部可见，支持在需求列表搜索关键词快速查找。</view>
+      <button class="secondary" disabled="{{busy || !noteDirty}}" loading="{{busy === 'note'}}" bindtap="saveNote">保存备注</button>
     </view>
 
     <view id="write-reply" class="manage-block">

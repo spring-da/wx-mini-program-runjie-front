@@ -83,8 +83,8 @@ async function connect() {
       })
       let homeLayout
       for (const name of ['workbench-lock', 'workbench-home', 'workbench-content', 'workbench-fabrics',
-        'workbench-orders', 'workbench-carousel', 'workbench-carousel-short', 'workbench-editor', 'workbench-settings',
-        'workbench-settings-error', 'inquiry-detail-no-phone',
+        'workbench-orders', 'workbench-comments', 'workbench-carousel', 'workbench-carousel-short', 'workbench-editor', 'workbench-settings',
+        'workbench-settings-error', 'workbench-settings-wechat', 'index-service-wechat', 'consult-success-wechat', 'inquiry-detail-no-phone',
         'detail-case-preview', 'detail-community', 'favorites-content', 'mine-viewport-mismatch', 'consult-location', ...(width === 375
         ? [
             'index',
@@ -193,6 +193,7 @@ async function connect() {
           'workbench-carousel': '.manage-page .carousel-card:last-child',
           'workbench-settings': '.manage-page .manage-block:last-child',
           'workbench-settings-error': '.manage-page .manage-block:last-child',
+          'workbench-settings-wechat': '.manage-page .manage-block:last-child',
           'detail-fabric-long': '.detail-content .note',
           'detail-community': '.community',
         }[name]

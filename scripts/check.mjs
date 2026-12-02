@@ -64,6 +64,27 @@ function checkTemplate(stem) {
     assert.ok(names.has(event), `Missing event handler ${event}: ${stem}`)
   }
 }
+function checkWxss(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      checkWxss(full)
+      continue
+    }
+    if (!entry.name.endsWith('.wxss')) continue
+    const stripped = fs
+      .readFileSync(full, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@keyframes[\s\S]*?\{(?:\s*[^{}]*\{[^{}]*\})*\s*\}/g, '')
+    for (const [, rawSelector] of stripped.matchAll(/([^{}@]+)\{[^{}]*\}/g)) {
+      const selector = rawSelector.trim()
+      if (!selector) continue
+      const barePseudo = /(?:^|[,\s>+~]):(?!root\b)[a-zA-Z]/.test(selector)
+      const universal = /(?:^|[,\s>+~])\*(?=[\s.,#:[>+~]|$)/.test(selector)
+      assert.equal(barePseudo || universal, false, `Unsupported WXSS selector "${selector}" in ${full}`)
+    }
+  }
+}
 for (const page of app.pages) {
   const stem = path.join(root, page)
   for (const ext of ['.ts', '.json', '.wxml', '.wxss'])
@@ -71,6 +92,7 @@ for (const page of app.pages) {
   checkTemplate(stem)
 }
 for (const entry of componentEntries) checkTemplate(path.join(root, entry))
+checkWxss(root)
 for (const tab of app.tabBar.list) {
   assert.ok(app.pages.includes(tab.pagePath))
   for (const name of ['iconPath', 'selectedIconPath'])

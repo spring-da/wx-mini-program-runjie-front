@@ -71,6 +71,29 @@
                 bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="预计回复时段" />
               <view class="help">{{form.replyWindow ? '显示在服务信息和提交成功页。' : '待补预计回复时段'}}</view>
             </view>
+            <view class="manage-field {{activeField === 'wechatId' ? 'field-active' : ''}}">
+              <text class="label">店主微信号（选填）</text>
+              <input class="input" value="{{form.wechatId}}" data-field="wechatId" bindinput="input" maxlength="40"
+                placeholder="方便老客户直接加微信发照片" placeholder-class="field-placeholder"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="店主微信号" />
+            </view>
+            <view class="manage-field">
+              <text class="label">微信二维码（选填）</text>
+              <view class="shop-qr-row">
+                <button wx:if="{{form.wechatQr && (form.wechatQr.localPath || form.wechatQr.thumbnailUrl || form.wechatQr.url)}}"
+                  size="mini" class="wechat-qr-button shop-qr-preview" bindtap="previewQr" aria-label="预览微信二维码">
+                  <image class="wechat-qr-image" src="{{form.wechatQr.localPath || form.wechatQr.thumbnailUrl || form.wechatQr.url}}" mode="aspectFit" />
+                </button>
+                <view class="shop-qr-actions">
+                  <button size="mini" class="secondary" bindtap="uploadQr" loading="{{uploading}}" disabled="{{busy || uploading}}">
+                    {{form.wechatQr ? '更换二维码' : '上传微信二维码'}}
+                  </button>
+                  <button wx:if="{{form.wechatQrMediaId || form.wechatQr}}" size="mini" class="link shop-qr-remove"
+                    bindtap="removeQr" disabled="{{busy || uploading}}">移除二维码</button>
+                </view>
+              </view>
+              <view class="help">顾客可在「服务范围」「提交成功页」点击复制微信号、长按识别或保存二维码。</view>
+            </view>
           </view>
           <view class="manage-block">
             <view class="manage-field">
@@ -87,6 +110,17 @@
               <textarea class="textarea" value="{{form.bookingNotice}}" data-field="bookingNotice" bindinput="input" maxlength="300"
                 placeholder="例如：做活时回复稍慢，着急可以直接打电话" placeholder-class="field-placeholder"
                 bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="咨询提示语" />
+            </view>
+          </view>
+          <view class="manage-block notify-card">
+            <view class="manage-row">
+              <text class="manage-heading">新咨询即时提醒</text>
+              <text class="manage-pill {{notifyConfigured ? 'is-live' : ''}}">{{notifyConfigured ? '已开启' : '未配置'}}</text>
+            </view>
+            <view class="manage-note">{{notifyConfigured ? '已配置 Webhook，有新咨询或客户补照片后会第一时间推送通知。' : '在服务端环境变量配置 NOTIFY_WEBHOOK_URL（支持企业微信/钉钉/飞书/Server酱）后即可自动提醒。'}}</view>
+            <view wx:if="{{notifyResult}}" class="help notify-result">{{notifyResult}}</view>
+            <view wx:if="{{notifyConfigured}}" class="notify-card-actions">
+              <button size="mini" class="outline" bindtap="testNotify" loading="{{testingNotify}}" disabled="{{busy || testingNotify}}">发送测试提醒</button>
             </view>
           </view>
         </block>

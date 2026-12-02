@@ -372,12 +372,26 @@ page {
 .submitted {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-height: 0;
+  gap: 10px;
+  width: 100%;
+  max-width: 540px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 12px 0 20px;
+  box-sizing: border-box;
   text-align: center;
+}
+.submitted-symbol {
+  margin-top: auto;
+}
+button.submitted-again {
+  margin-bottom: auto !important;
+}
+.submitted-wechat {
+  width: 100%;
+  margin: 0 0 2px;
 }
 .submitted-icon {
   width: 52px;

@@ -421,3 +421,111 @@ button.follow-up-entry {
   text-align: center;
   background: var(--surface);
 }
+.order-note-preview {
+  margin-top: 8rpx;
+  padding: 6rpx 10rpx;
+  border-radius: 8rpx;
+  background: #f5efe6;
+  color: #6b5241;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comment-admin-card {
+  padding: 18rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 24rpx;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.comment-admin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+}
+.comment-admin-author-row {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  min-width: 0;
+}
+.comment-admin-author {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.comment-admin-time {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+button.comment-admin-case {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0 !important;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 2px 0;
+  margin-top: 4rpx;
+  font-size: 12px;
+  color: var(--sage);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comment-admin-replyto {
+  margin-top: 4rpx;
+  font-size: 12px;
+  color: var(--muted);
+}
+.comment-admin-body {
+  margin-top: 6rpx;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comment-admin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16rpx;
+  margin-top: 10rpx;
+}
+button.comment-delete-btn {
+  color: #8a422c;
+}
+.comment-reply-box {
+  margin-top: 10rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid var(--line);
+}
+.comment-reply-input {
+  width: 100%;
+  min-height: 82px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--field-border, #d4c8b6);
+  border-radius: 12px;
+  background: var(--field-fill, #fffcf6);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.comment-reply-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10rpx;
+}
+.comment-reply-actions button {
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0 !important;
+  font-size: 14px;
+}

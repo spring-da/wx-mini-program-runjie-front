@@ -1,6 +1,7 @@
 import {
   adminApi,
   api,
+  confirm,
   isAdminUnlocked,
   lockAdmin,
   message,
@@ -8,10 +9,11 @@ import {
   unlockAdmin,
   usesDevelopmentLogin,
 } from '../../services/api'
-import { type Order, type Content, followUpLabels, presentInquiry } from '../../services/models'
+import { type AdminCaseComment, type Order, type Content, dateTime, followUpLabels, presentInquiry } from '../../services/models'
 import { fetchListPage, fetchPendingCount, ListResult } from '../../services/list-paging'
+import { markUpdated } from '../../services/updates'
 
-type Section = 'home' | 'case' | 'fabric' | 'orders'
+type Section = 'home' | 'case' | 'fabric' | 'orders' | 'comments'
 type Inquiry = ReturnType<typeof presentInquiry>
 
 const pageSize = 20
@@ -21,6 +23,7 @@ const sectionTitles: Record<Section, string> = {
   case: '案例管理',
   fabric: '布料管理',
   orders: '客户需求',
+  comments: '留言管理',
 }
 
 Page({
@@ -29,6 +32,7 @@ Page({
     development: false,
     section: 'home' as Section,
     filteredOrders: [] as Inquiry[],
+    filteredComments: [] as AdminCaseComment[],
     fabricNeedsPhotos: false,
     filteredContents: [] as Content[],
     pendingCount: null as number | null,
@@ -39,6 +43,14 @@ Page({
     publication: '',
     search: '',
     status: '',
+    commentQuery: '',
+    commentRole: '',
+    replyingCommentId: '',
+    replyingCaseId: '',
+    replyingAuthor: '',
+    commentReplyText: '',
+    commentReplyError: '',
+    commentBusyId: '',
     loading: false,
     unlocking: false,
     locking: false,
@@ -52,6 +64,11 @@ Page({
       { value: 'replied', label: '已回复' },
       ...Object.entries(followUpLabels).map(([value, label]) => ({ value, label })),
     ],
+    commentRoleFilters: [
+      { value: '', label: '全部' },
+      { value: 'visitor', label: '访客留言' },
+      { value: 'merchant', label: '闰姐回复' },
+    ],
     publicationFilters: [
       { value: '', label: '全部' },
       { value: 'published', label: '已发布' },
@@ -60,9 +77,12 @@ Page({
   },
   loadSequence: 0,
   searchTimer: null as ReturnType<typeof setTimeout> | null,
+  commentReplyKey: '',
   onLoad(query?: Record<string, string | undefined>) {
     const section = query?.section
-    if (section === 'case' || section === 'fabric' || section === 'orders') this.setData({ section })
+    if (section === 'case' || section === 'fabric' || section === 'orders' || section === 'comments') {
+      this.setData({ section })
+    }
     if (section === 'orders' && query?.filter === 'follow-up') this.setData({ status: 'follow-up' })
   },
   onUnload() {
@@ -82,15 +102,23 @@ Page({
     }
   },
   clearWorkspace() {
+    this.commentReplyKey = ''
     this.setData({
       authorized: false,
       filteredOrders: [],
+      filteredComments: [],
       fabricNeedsPhotos: false,
       filteredContents: [],
       pendingCount: null,
       pageOffset: 0,
       pageNumber: 1,
       hasMore: false,
+      replyingCommentId: '',
+      replyingCaseId: '',
+      replyingAuthor: '',
+      commentReplyText: '',
+      commentReplyError: '',
+      commentBusyId: '',
       loading: false,
       password: '',
       passwordFocused: false,
@@ -142,7 +170,7 @@ Page({
   },
   async loadPage(offset: number): Promise<void> {
     const sequence = ++this.loadSequence
-    const { section, pageOffset, search, status, contentQuery, publication } = this.data
+    const { section, pageOffset, search, status, contentQuery, publication, commentQuery, commentRole } = this.data
     if (!isAdminUnlocked()) {
       this.clearWorkspace()
       return
@@ -163,6 +191,22 @@ Page({
         if (sequence !== this.loadSequence) return
         if (!page.items.length && offset > 0) return await this.loadPage(offset > pageOffset ? pageOffset : 0)
         this.setData({ ...pagination, hasMore: page.hasMore, filteredOrders: page.items.map(presentInquiry) })
+      } else if (section === 'comments') {
+        const page = await fetchListPage<AdminCaseComment>(
+          '/admin/comments',
+          { q: commentQuery.trim(), role: commentRole },
+          offset,
+          pageSize,
+          adminApi<ListResult<AdminCaseComment>>,
+          () => sequence === this.loadSequence,
+        )
+        if (sequence !== this.loadSequence) return
+        if (!page.items.length && offset > 0) return await this.loadPage(offset > pageOffset ? pageOffset : 0)
+        this.setData({
+          ...pagination,
+          hasMore: page.hasMore,
+          filteredComments: page.items.map((item) => ({ ...item, timeText: dateTime(item.createdAt) })),
+        })
       } else {
         const [page, publicFabrics] = await Promise.all([
           fetchListPage<Content>('/admin/content?kind=' + section, { q: contentQuery.trim(), publication },
@@ -202,13 +246,22 @@ Page({
   resetPage(debounce = false) {
     this.cancelSearch()
     this.loadSequence++
-    this.setData({ pageOffset: 0, pageNumber: 1, hasMore: false, filteredOrders: [], filteredContents: [], loading: true, error: '' })
+    this.setData({
+      pageOffset: 0,
+      pageNumber: 1,
+      hasMore: false,
+      filteredOrders: [],
+      filteredComments: [],
+      filteredContents: [],
+      loading: true,
+      error: '',
+    })
     if (!debounce) return this.load()
     this.searchTimer = setTimeout(() => { void this.load() }, 250)
   },
   openSection(e: WechatMiniprogram.BaseEvent) {
     const { section, filter } = e.currentTarget.dataset
-    if (section === 'case' || section === 'fabric' || section === 'orders') {
+    if (section === 'case' || section === 'fabric' || section === 'orders' || section === 'comments') {
       const query = section === 'orders' && filter === 'follow-up' ? '&filter=follow-up' : ''
       wx.navigateTo({ url: '/pages/admin/admin?section=' + section + query, fail: notify })
     }
@@ -224,6 +277,97 @@ Page({
   clearOrderFilter() {
     this.setData({ search: '', status: '' })
     return this.resetPage()
+  },
+  commentSearch(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    this.setData({ commentQuery: e.detail.value })
+    return this.resetPage(true)
+  },
+  commentRoleFilter(e: WechatMiniprogram.BaseEvent) {
+    this.setData({ commentRole: e.currentTarget.dataset.role })
+    return this.resetPage()
+  },
+  clearCommentFilter() {
+    this.setData({ commentQuery: '', commentRole: '' })
+    return this.resetPage()
+  },
+  openCommentCase(e: WechatMiniprogram.BaseEvent) {
+    const { caseId } = e.currentTarget.dataset
+    if (!caseId) return
+    wx.navigateTo({
+      url: '/pages/detail/detail?id=' + encodeURIComponent(caseId),
+      fail: notify,
+    })
+  },
+  startCommentReply(e: WechatMiniprogram.BaseEvent) {
+    if (this.data.commentBusyId) return
+    const { id, caseId, author } = e.currentTarget.dataset
+    if (!id || !caseId) return
+    this.commentReplyKey = ''
+    if (this.data.replyingCommentId === id) {
+      this.setData({ replyingCommentId: '', replyingCaseId: '', replyingAuthor: '', commentReplyText: '', commentReplyError: '' })
+      return
+    }
+    this.setData({
+      replyingCommentId: id,
+      replyingCaseId: caseId,
+      replyingAuthor: author || '',
+      commentReplyText: '',
+      commentReplyError: '',
+    })
+  },
+  cancelCommentReply() {
+    if (this.data.commentBusyId) return
+    this.commentReplyKey = ''
+    this.setData({ replyingCommentId: '', replyingCaseId: '', replyingAuthor: '', commentReplyText: '', commentReplyError: '' })
+  },
+  commentReplyInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    this.commentReplyKey = ''
+    this.setData({ commentReplyText: e.detail.value, commentReplyError: '' })
+  },
+  async sendCommentReply() {
+    const { replyingCommentId, replyingCaseId, commentReplyText, commentBusyId } = this.data
+    if (!replyingCommentId || !replyingCaseId || commentBusyId) return
+    const text = commentReplyText.trim()
+    if (!text || [...text].length > 500) {
+      this.setData({ commentReplyError: '回复内容请填写 1 到 500 个字' })
+      return
+    }
+    this.commentReplyKey ||= Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14)
+    this.setData({ commentBusyId: replyingCommentId, commentReplyError: '' })
+    try {
+      await adminApi(
+        '/admin/cases/' + encodeURIComponent(replyingCaseId) + '/comments',
+        'POST',
+        { text, parentId: replyingCommentId, requestKey: this.commentReplyKey },
+      )
+      markUpdated('content')
+      this.commentReplyKey = ''
+      this.setData({ replyingCommentId: '', replyingCaseId: '', replyingAuthor: '', commentReplyText: '', commentReplyError: '', commentBusyId: '' })
+      wx.showToast({ title: '回复已发布', icon: 'success' })
+      await this.load()
+    } catch (e) {
+      this.setData({ commentReplyError: message(e), commentBusyId: '' })
+    }
+  },
+  async deleteAdminComment(e: WechatMiniprogram.BaseEvent) {
+    const { id, caseId } = e.currentTarget.dataset
+    if (!id || !caseId || this.data.commentBusyId) return
+    if (!(await confirm('删除后这条留言将不再在案例详情公开显示。', '确定删除留言吗？'))) return
+    this.setData({ commentBusyId: id })
+    try {
+      await adminApi('/admin/cases/' + encodeURIComponent(caseId) + '/comments/' + encodeURIComponent(id), 'DELETE')
+      markUpdated('content')
+      if (this.data.replyingCommentId === id) {
+        this.commentReplyKey = ''
+        this.setData({ replyingCommentId: '', replyingCaseId: '', replyingAuthor: '', commentReplyText: '', commentReplyError: '' })
+      }
+      wx.showToast({ title: '留言已删除', icon: 'success' })
+      this.setData({ commentBusyId: '' })
+      await this.load()
+    } catch (e) {
+      this.setData({ commentBusyId: '' })
+      notify(e)
+    }
   },
   contentSearch(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.setData({ contentQuery: e.detail.value })

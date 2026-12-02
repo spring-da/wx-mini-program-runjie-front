@@ -1,4 +1,4 @@
-import { api, message, call, notify, preview } from '../../services/api'
+import { api, copyWechat, message, call, notify, preview, savePublicImage } from '../../services/api'
 import { dataVersion, markUpdated } from '../../services/updates'
 import { enablePublicSharing, shopShare } from '../../services/sharing'
 import { CarouselItem, Content, Media, Settings, defaultSettings, imageLinksNeedRefresh, publicSettings } from '../../services/models'
@@ -71,7 +71,12 @@ Page({
     if (
       this.loadedVersion !== dataVersion('settings', 'content', 'carousel') ||
       this.data.error ||
-      imageLinksNeedRefresh([...this.data.heroSlides.map((slide) => slide.src), this.data.caseCover, this.data.fabricCover])
+      imageLinksNeedRefresh([
+        ...this.data.heroSlides.map((slide) => slide.src),
+        this.data.caseCover,
+        this.data.fabricCover,
+        this.data.settings.wechatQr?.url || '',
+      ])
     )
       return this.load()
   },
@@ -245,6 +250,23 @@ Page({
   },
   phone() {
     call(this.data.settings.phone)
+  },
+  copyWechat() {
+    copyWechat(this.data.settings.wechatId)
+  },
+  async previewWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.load()
+    const fresh = this.data.settings.wechatQr
+    if (this.visible && fresh) await preview([fresh])
+  },
+  async saveWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.load()
+    const fresh = this.data.settings.wechatQr
+    if (this.visible && fresh) await savePublicImage(fresh)
   },
   service() {
     this.setData({ sheet: 'service', sheetVisible: true })

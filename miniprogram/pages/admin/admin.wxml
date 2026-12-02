@@ -58,7 +58,7 @@
         <view class="workbench-icon"><image class="icon-art" src="/assets/icons/document.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
         <view class="entry-copy">
           <view class="entry-title">店铺资料</view>
-          <view class="entry-description">服务范围、电话、关于闰姐</view>
+          <view class="entry-description">服务范围、电话、微信与关于闰姐</view>
         </view>
         <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
       </button>
@@ -66,7 +66,15 @@
         <view class="workbench-icon"><image class="icon-art" src="/assets/icons/thread.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
         <view class="entry-copy">
           <view class="entry-title">客户需求</view>
-          <view class="entry-description">查看留言、回复和补充资料</view>
+          <view class="entry-description">查看留言、回复、备注和补充资料</view>
+        </view>
+        <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+      </button>
+      <button class="menu-entry" data-section="comments" bindtap="openSection" hover-class="workbench-pressed">
+        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/bookmark.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+        <view class="entry-copy">
+          <view class="entry-title">案例留言</view>
+          <view class="entry-description">查看访客评论并快速回复或管理</view>
         </view>
         <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
       </button>
@@ -85,14 +93,14 @@
 
   <block wx:else>
     <view class="list-heading">
-      <view class="workbench-heading">{{section === 'orders' ? '需求列表' : section === 'case' ? '换新案例' : '布料样本'}}</view>
-      <button wx:if="{{section !== 'orders'}}" class="primary new-content" bindtap="create">
+      <view class="workbench-heading">{{section === 'orders' ? '需求列表' : section === 'comments' ? '案例留言' : section === 'case' ? '换新案例' : '布料样本'}}</view>
+      <button wx:if="{{section === 'case' || section === 'fabric'}}" class="primary new-content" bindtap="create">
         {{section === 'case' ? '＋ 新建案例' : '＋ 新建布料'}}
       </button>
     </view>
     <block wx:if="{{section === 'orders'}}">
       <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{search}}"
-        placeholder="搜索称呼、电话、村庄或编号" placeholder-class="field-placeholder"
+        placeholder="搜索称呼、电话、村庄、需求或私密备注" placeholder-class="field-placeholder"
         aria-label="搜索客户需求" maxlength="80" bindinput="search" bindconfirm="load" />
       <scroll-view class="list-filters-scroll" scroll-x enable-flex show-scrollbar="{{false}}" aria-label="按状态筛选需求">
         <view class="list-filters list-filters-inline">
@@ -100,6 +108,15 @@
             aria-pressed="{{status === item.value}}" data-status="{{item.value}}" bindtap="status">{{item.label}}</button>
         </view>
       </scroll-view>
+    </block>
+    <block wx:elif="{{section === 'comments'}}">
+      <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{commentQuery}}"
+        placeholder="搜索留言内容、访客编号或案例名称" placeholder-class="field-placeholder"
+        aria-label="搜索案例留言" maxlength="80" bindinput="commentSearch" bindconfirm="load" />
+      <view class="list-filters">
+        <button wx:for="{{commentRoleFilters}}" wx:key="value" class="chip {{commentRole === item.value ? 'active' : ''}}"
+          aria-pressed="{{commentRole === item.value}}" data-role="{{item.value}}" bindtap="commentRoleFilter">{{item.label}}</button>
+      </view>
     </block>
     <block wx:else>
       <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{contentQuery}}"
@@ -136,6 +153,7 @@
               <view wx:if="{{item.latestReply || item.needs}}" class="order-preview">
                 {{item.latestReply ? '已回复：' + item.latestReply : item.needs}}
               </view>
+              <view wx:if="{{item.internalNote}}" class="order-note-preview">备注：{{item.internalNote}}</view>
               <text wx:if="{{item.createdText}}" class="result-time">{{item.createdText}}</text>
             </view>
             <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
@@ -145,6 +163,52 @@
       <view wx:elif="{{!error}}" class="list-state">
         <text>{{search || status ? '没有符合条件的需求' : '还没有收到客户需求'}}</text>
         <button wx:if="{{search || status}}" size="mini" class="link" bindtap="clearOrderFilter">清除筛选</button>
+      </view>
+    </block>
+
+    <block wx:elif="{{section === 'comments'}}">
+      <view wx:if="{{loading && !filteredComments.length}}" class="list-state" aria-role="status">正在加载案例留言…</view>
+      <block wx:elif="{{filteredComments.length}}">
+        <view class="list-count">{{loading ? '更新中…' : '本页 ' + filteredComments.length + ' 条留言'}}</view>
+        <view class="workbench-results">
+          <view wx:for="{{filteredComments}}" wx:key="id" class="comment-admin-card">
+            <view class="comment-admin-top">
+              <view class="comment-admin-author-row">
+                <text class="comment-admin-author">{{item.author}}</text>
+                <text wx:if="{{item.merchant}}" class="status-pill status-live">店主</text>
+              </view>
+              <text class="result-time comment-admin-time">{{item.timeText}}</text>
+            </view>
+            <button size="mini" class="link comment-admin-case" data-case-id="{{item.caseId}}" bindtap="openCommentCase">
+              案例：{{item.caseTitle || item.caseId}} ›
+            </button>
+            <view wx:if="{{item.replyTo}}" class="comment-admin-replyto">回复 {{item.replyTo}}</view>
+            <view class="comment-admin-body">{{item.text}}</view>
+            <view class="comment-admin-actions">
+              <button size="mini" class="link" data-id="{{item.id}}" data-case-id="{{item.caseId}}"
+                data-author="{{item.author}}" bindtap="startCommentReply" disabled="{{!!commentBusyId}}">
+                {{replyingCommentId === item.id ? '收起回复' : '回复'}}
+              </button>
+              <button size="mini" class="link comment-delete-btn" data-id="{{item.id}}" data-case-id="{{item.caseId}}"
+                bindtap="deleteAdminComment" disabled="{{!!commentBusyId}}">删除</button>
+            </view>
+            <view wx:if="{{replyingCommentId === item.id}}" class="comment-reply-box">
+              <textarea class="textarea comment-reply-input" value="{{commentReplyText}}" bindinput="commentReplyInput"
+                maxlength="500" placeholder="以「闰姐」身份回复 {{item.author}}…" placeholder-class="field-placeholder"
+                disabled="{{commentBusyId === item.id}}" aria-label="回复留言内容" />
+              <view wx:if="{{commentReplyError}}" class="workbench-error" aria-role="alert">{{commentReplyError}}</view>
+              <view class="comment-reply-actions">
+                <button size="mini" class="secondary" bindtap="cancelCommentReply" disabled="{{commentBusyId === item.id}}">取消</button>
+                <button size="mini" class="primary" bindtap="sendCommentReply"
+                  loading="{{commentBusyId === item.id}}" disabled="{{!commentReplyText || commentBusyId === item.id}}">发送回复</button>
+              </view>
+            </view>
+          </view>
+        </view>
+      </block>
+      <view wx:elif="{{!error}}" class="list-state">
+        <text>{{commentQuery || commentRole ? '没有符合条件的留言' : '还没有案例留言'}}</text>
+        <button wx:if="{{commentQuery || commentRole}}" size="mini" class="link" bindtap="clearCommentFilter">清除筛选</button>
       </view>
     </block>
 

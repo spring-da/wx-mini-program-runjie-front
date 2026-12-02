@@ -1,5 +1,5 @@
-import { api, message, call, notify, usesDevelopmentLogin } from '../../services/api'
-import { User, Order, Settings, defaultSettings, presentInquiry, publicSettings } from '../../services/models'
+import { api, copyWechat, message, call, notify, preview, savePublicImage, usesDevelopmentLogin } from '../../services/api'
+import { User, Order, Settings, defaultSettings, imageLinksNeedRefresh, presentInquiry, publicSettings } from '../../services/models'
 import { screenLayout } from '../../utils/layout'
 import { dataVersion, markUpdated } from '../../services/updates'
 import { shopShare } from '../../services/sharing'
@@ -217,6 +217,23 @@ Page({
   phone() {
     if (this.data.settings.phone) call(this.data.settings.phone)
     else this.consult()
+  },
+  copyWechat() {
+    copyWechat(this.data.settings.wechatId)
+  },
+  async previewWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.loadProfile()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) await preview([fresh])
+  },
+  async saveWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.loadProfile()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) await savePublicImage(fresh)
   },
   copy() {
     if (this.data.user) wx.setClipboardData({ data: this.data.user.id, fail: notify })

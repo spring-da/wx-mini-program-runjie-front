@@ -15,6 +15,22 @@ export interface Settings {
   replyWindow?: string
   bookingStatus: string
   bookingNotice: string
+  wechatId?: string
+  wechatQrMediaId?: string
+  wechatQr?: Media | null
+}
+export interface AdminCaseComment {
+  id: string
+  caseId: string
+  caseTitle: string
+  parentId?: string
+  author: string
+  merchant: boolean
+  text: string
+  replyTo?: string
+  createdAt: string
+  canDelete?: boolean
+  timeText?: string
 }
 export interface Media {
   id: string
