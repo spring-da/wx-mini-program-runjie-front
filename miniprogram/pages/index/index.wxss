@@ -24,7 +24,8 @@ page {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--sage);
+  background: linear-gradient(145deg, #56725b, #3e5543);
+  box-shadow: 0 2px 6px rgba(62, 85, 67, 0.22);
   color: var(--surface);
   font-size: 19px;
   line-height: 34px;
@@ -107,9 +108,11 @@ page {
   flex: 1 1 0%;
   min-height: 118px;
   max-height: min(58vw, 320px);
+  border: 1px solid rgba(48, 55, 45, 0.08);
   border-radius: 16px;
   overflow: hidden;
   background: #e6dfd2;
+  box-shadow: 0 6px 18px rgba(48, 55, 45, 0.08);
 }
 .hero-image,
 .hero-swiper {
@@ -135,15 +138,19 @@ page {
 .hero-caption {
   position: absolute;
   inset: auto 0 0;
-  padding: 24px 14px 12px;
-  background: linear-gradient(transparent, rgba(31, 28, 23, 0.88));
+  padding: 28px 72px 12px 14px;
+  background: linear-gradient(180deg, rgba(28, 24, 20, 0) 0%, rgba(28, 24, 20, 0.28) 44%, rgba(28, 24, 20, 0.85) 100%);
   color: var(--surface);
 }
 .image-note {
-  display: block;
-  font-size: 11px;
+  display: inline-block;
+  padding: 1px 8px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: rgba(250, 246, 238, 0.22);
+  font-size: 10px;
   line-height: 16px;
-  color: #fff7eb;
+  color: #fffaf2;
 }
 .hero-title {
   display: block;
@@ -165,6 +172,26 @@ page {
   color: white;
   font-size: 11px;
   line-height: 17px;
+}
+.hero-dots {
+  position: absolute;
+  right: 14px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.hero-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.45);
+  transition: width 200ms ease, background-color 200ms ease;
+}
+.hero-dot.active {
+  width: 14px;
+  background: #fffaf2;
 }
 .home-actions {
   display: flex;
@@ -188,6 +215,12 @@ page {
 }
 .home-actions button.phone-action {
   border-color: transparent;
+  box-shadow: var(--cta-shadow);
+}
+.home-actions button.consultation-action.secondary {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: 0 2px 6px rgba(48, 55, 45, 0.04);
 }
 .home-actions image {
   width: 28rpx;
@@ -205,6 +238,7 @@ page {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
+  box-shadow: var(--card-shadow);
   color: var(--ink);
   text-align: left;
   line-height: 1.45;
@@ -246,10 +280,11 @@ page {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  padding: 4px;
+  padding: 0;
   border: 1rpx solid var(--line);
   border-radius: 14px;
   background: var(--surface);
+  box-shadow: var(--card-shadow);
   color: var(--ink);
   text-align: left;
 }
@@ -261,7 +296,7 @@ page {
   min-height: 0;
   width: 100%;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: 0;
   background: #eeefe6;
 }
 .home-entry-icon {
@@ -294,7 +329,7 @@ page {
   flex: 0 0 auto;
   width: 100%;
   gap: 8px;
-  padding: 8px 8px 6px;
+  padding: 9px 10px 10px;
 }
 .home-entry-copy {
   min-width: 0;
@@ -331,8 +366,9 @@ page {
   display: flex;
   flex: 0 0 auto;
   gap: 8px;
-  border-radius: 10px;
-  background: var(--field-fill);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(250, 246, 238, 0.72);
 }
 .home-more::before {
   position: absolute;
@@ -412,11 +448,13 @@ page {
 .home-compact .home-discover > button.home-entry {
   flex-direction: row;
   align-items: center;
+  padding: 4px 6px 4px 4px;
 }
 .home-compact .home-entry-visual {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 48px;
+  border-radius: 8px;
 }
 .home-compact .home-entry-body {
   flex: 1;
@@ -437,10 +475,16 @@ page {
   font-size: 11px;
 }
 .home-compact .home-fabric-label {
-  right: 2px;
-  bottom: 4px;
-  padding: 0 2px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1px 0;
+  border-radius: 0;
+  background: rgba(31, 25, 19, 0.78);
   font-size: 9px;
+  line-height: 13px;
+  letter-spacing: 0;
+  text-align: center;
   white-space: nowrap;
 }
 @media (max-width: 359px) {
@@ -451,7 +495,23 @@ page {
   .home-compact.home-load-error .hero-image-wrap {
     min-height: 72px;
   }
+  .home-compact .home-discover {
+    gap: 8px;
+  }
+  .home-compact .home-entry-visual {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+  }
   .home-compact .home-entry-body {
     padding: 0 0 0 4px;
+  }
+  .home-compact .home-entry-caption {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .home-compact .home-fabric-label {
+    font-size: 8px;
+    line-height: 12px;
   }
 }

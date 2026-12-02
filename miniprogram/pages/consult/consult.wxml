@@ -161,6 +161,7 @@
           />
           <view wx:if="{{locationError}}" class="map-error" aria-role="alert">{{locationError}}</view>
         </view>
+        <view class="consult-tip">提交后闰姐会电话或文字回复，下方可补充沙发照片与款式想法。</view>
         <view wx:if="{{bookingNotice}}" class="booking-message" aria-role="status">{{bookingNotice}}</view>
       </view>
     </scroll-view>
@@ -168,7 +169,7 @@
       <view class="consult-extras">
         <button
           size="mini"
-          class="extra-entry"
+          class="extra-entry {{draftPhotoCount ? 'extra-filled' : ''}}"
           bindtap="openPhotos"
           disabled="{{uploading || submitting}}"
           hover-class="press-feedback"
@@ -185,7 +186,7 @@
         </button>
         <button
           size="mini"
-          class="extra-entry"
+          class="extra-entry {{preferenceSummary !== '类型、颜色或想咨询的问题' ? 'extra-filled' : ''}}"
           bindtap="openPreferences"
           disabled="{{retryPending}}"
           hover-class="press-feedback"
@@ -271,7 +272,7 @@
             disabled="{{retryPending}}"
             aria-label="移除第{{index + 1}}张照片"
           >
-            ×
+            <text class="remove-badge">×</text>
           </button>
         </view>
       </view>

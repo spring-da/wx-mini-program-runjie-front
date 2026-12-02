@@ -6,7 +6,7 @@
       <image
         wx:if="{{item.images.length && failedUrl !== (item.images[0].thumbnailUrl || item.images[0].url)}}"
         src="{{item.images[0].thumbnailUrl || item.images[0].url}}"
-        mode="{{item.kind === 'fabric' ? 'aspectFill' : 'aspectFit'}}"
+        mode="aspectFill"
         lazy-load
         class="cover"
         data-url="{{item.images[0].thumbnailUrl || item.images[0].url}}"
@@ -14,6 +14,7 @@
         aria-hidden="true"
       />
       <view wx:else class="cover-placeholder">照片暂未显示</view>
+      <text wx:if="{{item.kind !== 'fabric' && ((item.beforeImages && item.beforeImages.length) || (item.beforeMediaIds && item.beforeMediaIds.length))}}" class="case-compare-badge">前后对比</text>
       <text wx:if="{{item.kind === 'fabric' && item.images[0].illustration && failedUrl !== item.images[0].url}}"
         class="fabric-image-label">布料示意</text>
     </view>
@@ -30,7 +31,6 @@
     <view wx:if="{{item.kind !== 'fabric'}}" class="case-meta">
       <text class="case-category">{{item.category ? item.category + '沙发' : '沙发套定制'}}</text>
       <text wx:if="{{item.style}}" class="case-style">{{item.style}}</text>
-      <image class="case-arrow" src="/assets/icons/arrow.svg" aria-hidden="true" />
     </view>
   </view>
 </view>

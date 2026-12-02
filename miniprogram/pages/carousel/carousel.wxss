@@ -68,7 +68,7 @@ button.slide-summary {
   color: var(--sage);
 }
 .slide-edit {
-  padding: 12px;
+  padding: 12px 12px 14px;
   border-top: 1px solid var(--line);
 }
 .slide-crop-title {

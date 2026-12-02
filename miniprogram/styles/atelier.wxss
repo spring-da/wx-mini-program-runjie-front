@@ -4,13 +4,15 @@ page {
   --ink: #30372d;
   --muted: #706b61;
   --brand: #a64c2c;
-  --line: #ded5c7;
+  --line: #e2d9ca;
   --sage: #4c6551;
   --field-fill: #eee5d8;
-  --field-border: #8f7c67;
+  --field-border: #d4c8b6;
   --field-placeholder: #6c6052;
   --field-focus-fill: #eef0e7;
   --field-invalid-fill: #f4e5dc;
+  --card-shadow: 0 2px 10px rgba(48, 55, 45, 0.045);
+  --cta-shadow: 0 4px 12px rgba(166, 76, 44, 0.18);
   background: var(--paper);
   color: var(--ink);
 }
@@ -42,10 +44,11 @@ button {
   transition: opacity 120ms ease;
 }
 .primary {
-  box-shadow: 0 8rpx 18rpx rgba(135, 62, 34, 0.1);
+  box-shadow: var(--cta-shadow);
 }
 .secondary {
-  background: #eeece3;
+  background: var(--surface);
+  border: 1px solid var(--line);
   color: var(--ink);
 }
 .outline {
@@ -56,7 +59,7 @@ button {
   border: 1rpx solid var(--line);
   border-radius: 26rpx;
   padding: 30rpx;
-  box-shadow: 0 5rpx 20rpx rgba(60, 57, 44, 0.025);
+  box-shadow: var(--card-shadow);
 }
 .badge {
   background: #f3e9de;

@@ -43,7 +43,35 @@ button.editor-photo {
   margin-top: 10px;
 }
 .editor-main-photo .editor-photo-image {
-  height: 136px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+.editor-style-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.editor-style-chips button.style-preset {
+  width: auto !important;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line, #e2d9ca);
+  background: var(--surface, #fffdf9);
+  color: var(--muted, #6a5b50);
+  font-size: 13px;
+  line-height: 32px;
+  font-weight: 500;
+}
+.editor-style-chips button.style-preset.active {
+  background: #f5ebe1;
+  border-color: var(--accent, #b55939);
+  color: var(--accent-deep, #8a422c);
+  font-weight: 600;
 }
 .editor-gallery-heading {
   margin-top: 16px;

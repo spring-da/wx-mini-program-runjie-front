@@ -41,7 +41,7 @@ page {
 .card {
   padding: 24rpx;
   border-radius: 18rpx;
-  box-shadow: none;
+  box-shadow: var(--card-shadow);
 }
 .section-heading {
   align-items: center;
@@ -109,6 +109,9 @@ button.danger {
   line-height: 1.4;
   padding: 0 24rpx;
   box-shadow: none;
+}
+button.primary {
+  box-shadow: var(--cta-shadow);
 }
 button.link {
   display: inline-flex;
@@ -178,6 +181,11 @@ button.tab {
   padding: 20rpx;
   font-size: 30rpx;
 }
+.picker.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .input {
   height: 88rpx;
   min-height: 44px;
@@ -217,12 +225,38 @@ button.photo-add {
   border-radius: 12rpx;
 }
 button.remove {
+  position: absolute;
+  top: 0;
+  right: 0;
   width: 44px !important;
   height: 44px !important;
   min-height: 44px;
-  line-height: 44px;
-  padding: 0;
-  font-size: 30rpx;
+  padding: 5px 5px 0 0;
+  margin: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: transparent !important;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  line-height: 1;
+}
+.remove-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(53, 40, 32, 0.76);
+  color: #fffdf9;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(24, 17, 13, 0.22);
+  pointer-events: none;
 }
 .compact-heading {
   display: flex;

@@ -94,10 +94,12 @@
       <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{search}}"
         placeholder="搜索称呼、电话、村庄或编号" placeholder-class="field-placeholder"
         aria-label="搜索客户需求" maxlength="80" bindinput="search" bindconfirm="load" />
-      <view class="list-filters">
-        <button wx:for="{{filters}}" wx:key="value" class="chip {{status === item.value ? 'active' : ''}}"
-          aria-pressed="{{status === item.value}}" data-status="{{item.value}}" bindtap="status">{{item.label}}</button>
-      </view>
+      <scroll-view class="list-filters-scroll" scroll-x enable-flex show-scrollbar="{{false}}" aria-label="按状态筛选需求">
+        <view class="list-filters list-filters-inline">
+          <button wx:for="{{filters}}" wx:key="value" class="chip {{status === item.value ? 'active' : ''}}"
+            aria-pressed="{{status === item.value}}" data-status="{{item.value}}" bindtap="status">{{item.label}}</button>
+        </view>
+      </scroll-view>
     </block>
     <block wx:else>
       <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{contentQuery}}"

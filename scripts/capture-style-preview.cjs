@@ -248,8 +248,7 @@ async function connect() {
             const failures=[];
             const mineStateButton=document.querySelector('.mine-state button');
             const mineTools=document.querySelector('.my-tools');
-            if(mineStateButton&&mineTools&&mineStateButton.getBoundingClientRect().bottom>mineTools.getBoundingClientRect().top+1)
-              failures.push('empty inquiry action overlaps tools');
+            if(mineStateButton&&mineTools){const a=mineStateButton.getBoundingClientRect(),b=mineTools.getBoundingClientRect();if(a.bottom>b.top+1&&a.top<b.bottom-1)failures.push('empty inquiry action overlaps tools');}
             if(mineTools){
               const tabs=document.querySelector('.native-tabs').getBoundingClientRect();
               const tools=mineTools.getBoundingClientRect();
@@ -276,8 +275,11 @@ async function connect() {
               }
             }
             const cover = document.querySelector('.editor-main-photo .editor-photo-image');
-            if (${JSON.stringify(name)} === 'workbench-editor' && (!cover || getComputedStyle(cover).objectFit !== 'contain')) {
-              failures.push('case cover is cropped');
+            if (${JSON.stringify(name)} === 'workbench-editor') {
+              const ratio = cover ? cover.getBoundingClientRect().width / Math.max(cover.getBoundingClientRect().height, 1) : 0;
+              if (!cover || getComputedStyle(cover).objectFit !== 'cover' || Math.abs(ratio - 4 / 3) > 0.15) {
+                failures.push('case cover is not 4:3 full-bleed');
+              }
             }
             const mapButton=document.querySelector('.choose-map');
             if(mapButton){
@@ -294,6 +296,7 @@ async function connect() {
                 failures.push('draft preview controls');
             }
             if(${JSON.stringify(name)}==='detail-community'){
+              const header=document.querySelector('.detail-header');
               const share=document.querySelector('.detail-share');
               const title=document.querySelector('.detail-title');
               const gallery=document.querySelector('.case-feature');
@@ -301,10 +304,12 @@ async function connect() {
               const story=document.querySelector('.case-story');
               const community=document.querySelector('.community');
               const bounds=el=>el.getBoundingClientRect();
-              if(share.getAttribute('open-type')!=='share'||bounds(share).height<44||bounds(share).left<bounds(title).right||
-                 bounds(share).bottom>bounds(gallery).top) failures.push('share overlaps the case heading or photo');
-              if(bounds(reactions).top<bounds(gallery).bottom||bounds(reactions).bottom>bounds(story).top||
-                 bounds(story).bottom>bounds(community).top) failures.push('case sections overlap or are out of order');
+              if(bounds(gallery).left>1||bounds(gallery).right<innerWidth-1||bounds(gallery).bottom>bounds(header).top+1)
+                failures.push('case gallery is not full-bleed above header');
+              if(share.getAttribute('open-type')!=='share'||bounds(share).height<44||bounds(share).left<bounds(title).right)
+                failures.push('share overlaps the case heading');
+              if(bounds(header).bottom>bounds(reactions).top+1||bounds(reactions).bottom>bounds(story).top+1||
+                 bounds(story).bottom>bounds(community).top+1) failures.push('case sections overlap or are out of order');
               for(const button of reactions.querySelectorAll('button')){
                 if(bounds(button).height<44||bounds(button).width<44||button.scrollWidth>button.clientWidth+1)
                   failures.push('reaction control is clipped');
@@ -316,12 +321,11 @@ async function connect() {
               const frame=wrap.getBoundingClientRect();
               const meta=card.querySelector('.case-meta').getBoundingClientRect();
               const photo=wrap.querySelector('.cover');
-              const arrow=card.querySelector('.case-arrow').getBoundingClientRect();
-              if(Math.abs(frame.width/frame.height-4/3)>0.02||frame.left-bounds.left<4||bounds.right-frame.right<4||
-                frame.top-bounds.top<4||parseFloat(getComputedStyle(wrap).borderRadius)<8) failures.push('case photo frame');
-              if(photo&&getComputedStyle(photo).objectFit!=='contain') failures.push('case photo is cropped or stretched');
+              if(Math.abs(frame.width/frame.height-4/3)>0.03||Math.abs(frame.left-bounds.left)>2||
+                Math.abs(bounds.right-frame.right)>2||Math.abs(frame.top-bounds.top)>2) failures.push('case photo frame');
+              if(photo&&getComputedStyle(photo).objectFit!=='cover') failures.push('case photo does not fill card');
               if(!photo&&!wrap.querySelector('.cover-placeholder')) failures.push('case photo placeholder missing');
-              if(meta.top<frame.bottom||arrow.right>meta.right+1||meta.bottom>bounds.bottom) failures.push('case photo metadata overlap');
+              if(meta.top<frame.bottom||meta.bottom>bounds.bottom+1) failures.push('case photo metadata overlap');
               for(const label of card.querySelectorAll('.case-category,.case-style')){
                 if(label.textContent.trim().length<=4&&label.scrollWidth>label.clientWidth+1) failures.push('short case label is clipped');
               }

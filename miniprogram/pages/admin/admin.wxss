@@ -205,8 +205,9 @@ page {
   border-radius: 18rpx;
 }
 .workbench-page .unlock-submit[disabled] {
-  color: var(--muted);
-  background: var(--workbench-tint);
+  color: #fffaf2;
+  background: #d8b5a6;
+  border-color: #d8b5a6;
   opacity: 1;
 }
 .workbench-error {
@@ -251,7 +252,30 @@ page {
   gap: 14rpx;
   margin: 18rpx 0;
 }
+.list-filters-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 18rpx 0;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+.list-filters-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.list-filters.list-filters-inline {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12rpx;
+  margin: 0;
+  white-space: nowrap;
+}
 .list-filters .chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
   font-size: 14px;
 }
 .list-count {
@@ -288,9 +312,16 @@ button.follow-up-entry {
   color: var(--muted);
   font-size: 13px;
 }
+.workbench-pagination text {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
 .workbench-pagination button {
+  flex: 0 0 auto;
+  width: auto !important;
   min-height: 44px;
-  min-width: 70px !important;
+  min-width: 88px !important;
+  padding: 0 18px;
 }
 .workbench-results {
   display: flex;

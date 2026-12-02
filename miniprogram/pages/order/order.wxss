@@ -6,15 +6,59 @@
 }
 .reply-card {
   margin-top: 14px;
-  padding: 18px;
+  padding: 16px 18px;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.reply-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reply-author {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sage);
 }
 .reply-card .preline {
-  margin-top: 10px;
+  margin-top: 8px;
   line-height: 1.8;
   font-size: 15px;
+}
+.inquiry-facts {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.inquiry-fact {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.inquiry-fact-label {
+  flex: 0 0 64px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.inquiry-fact-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.inquiry-needs {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #f5f0e7;
+  font-size: 14px;
+  line-height: 1.7;
 }
 .title {
   font-family: inherit;

@@ -43,6 +43,10 @@ button.outline {
   font-size: 15px;
   font-weight: 500;
 }
+.fixed-action button.primary,
+.fixed-action button.secondary {
+  border-radius: 999px;
+}
 .soft-enter {
   animation: soft-enter 320ms var(--ease-soft) both;
 }

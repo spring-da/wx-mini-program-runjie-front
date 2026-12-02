@@ -13,6 +13,13 @@ page {
   justify-content: space-between;
   flex: 0 0 auto;
   gap: 8px;
+  min-height: 36px;
+}
+.mine-subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
 }
 .mine-header button.user-reference {
   font-size: 11px;
@@ -27,8 +34,10 @@ button.workbench-shortcut {
   width: 100% !important;
   min-height: 44px;
   padding: 0 12px;
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
+  box-shadow: var(--card-shadow);
   color: var(--sage);
   font-size: 14px;
   line-height: 1.4;
@@ -50,6 +59,7 @@ button.contact-banner {
   border: 1px solid #dce3d3;
   border-radius: 18px;
   background: #edf0e6;
+  box-shadow: 0 2px 8px rgba(76, 101, 81, 0.07);
   color: var(--ink);
   text-align: left;
   line-height: 1.5;
@@ -113,6 +123,7 @@ button.record-card {
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
+  box-shadow: var(--card-shadow);
   color: var(--ink);
   text-align: left;
   white-space: normal;
@@ -150,6 +161,10 @@ button.record-card {
   overflow: hidden;
 }
 .reply-preview {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f2f5ee;
   color: var(--sage);
 }
 .record-bottom {
@@ -197,9 +212,12 @@ button.record-card {
 .my-tools {
   display: flex;
   flex: 0 0 auto;
-  gap: 4px;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
 }
 .my-tools > button {
   display: flex;
@@ -209,31 +227,48 @@ button.record-card {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 50px;
+  min-height: 48px;
   padding: 3px 0;
+  border-radius: 10px;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 12px;
 }
 .my-tools image {
   width: 18px;
   height: 18px;
 }
+.screen-compact.mine-page {
+  gap: 6px;
+}
+.screen-compact .mine-header {
+  min-height: 28px;
+}
 .screen-compact button.contact-banner {
-  padding: 10px 12px;
+  padding: 8px 12px;
 }
 .screen-compact .contact-number {
   margin-top: 2px;
 }
+.screen-compact .mine-records {
+  gap: 4px;
+}
+.screen-compact .mine-records .compact-heading {
+  min-height: 44px;
+}
 .screen-compact .mine-state {
-  gap: 7px;
+  gap: 4px;
+}
+.screen-compact .state-copy {
+  line-height: 1.5;
 }
 .screen-compact .state-symbol {
   display: none;
 }
 .screen-compact .my-tools {
-  padding-top: 4px;
+  padding: 2px;
 }
 .screen-compact .my-tools > button {
   min-height: 44px;
+  gap: 3px;
 }

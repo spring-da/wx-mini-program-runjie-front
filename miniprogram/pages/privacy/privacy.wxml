@@ -34,6 +34,6 @@
       >您可以先浏览作品，通过电话咨询；不上传照片也能提交基本需求。未提供必要联系方式时，我们可能无法跟进该需求。</view
     ><view>上传照片时会按微信的平台流程使用相册或相机能力。取消授权后可以继续浏览已发布作品。</view
     ><view>{{settings.contactHours}}</view
-    ><button class="outline" bindtap="phone">联系闰姐</button></view
+    ><button wx:if="{{settings.phone}}" class="outline" bindtap="phone">联系闰姐</button></view
   ></view
 >

@@ -28,12 +28,26 @@
               bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="标题" />
             <view wx:if="{{errorField === 'title'}}" class="manage-error">{{error}}</view>
           </view>
-          <view wx:if="{{form.kind === 'case'}}" class="manage-field">
-            <text class="label">沙发类型</text>
-            <picker range="{{categories}}" bindchange="category" disabled="{{busy}}">
-              <view class="picker manage-row"><text>{{form.category}}</text><text aria-hidden="true">›</text></view>
-            </picker>
-          </view>
+          <block wx:if="{{form.kind === 'case'}}">
+            <view class="manage-field">
+              <text class="label">沙发类型</text>
+              <picker range="{{categories}}" bindchange="category" disabled="{{busy}}">
+                <view class="picker manage-row"><text>{{form.category}}</text><text aria-hidden="true">›</text></view>
+              </picker>
+            </view>
+            <view class="manage-field {{activeField === 'style' ? 'field-active' : ''}}">
+              <text class="label">沙发套风格</text>
+              <view class="editor-style-chips">
+                <button wx:for="{{stylePresets}}" wx:key="*this" size="mini"
+                  class="style-preset {{form.style === item ? 'active' : ''}}"
+                  data-style="{{item}}" bindtap="chooseStyle" disabled="{{busy}}"
+                  aria-pressed="{{form.style === item}}">{{item}}</button>
+              </view>
+              <input class="input" value="{{form.style}}" data-field="style" bindinput="input" maxlength="40"
+                placeholder="点选上方风格，或输入如：简约素色" placeholder-class="field-placeholder"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="沙发套风格" />
+            </view>
+          </block>
           <view wx:else id="editor-fabricCode" class="manage-field {{errorField === 'fabricCode' ? 'field-invalid' : ''}} {{activeField === 'fabricCode' ? 'field-active' : ''}}">
             <text class="label">布料编号 *</text>
             <input class="input" value="{{form.fabricCode}}" data-field="fabricCode" bindinput="input"
@@ -48,12 +62,12 @@
             <text class="manage-heading">{{form.kind === 'case' ? '案例封面' : '布料实物照片'}}</text>
             <text class="manage-note">{{form.images.length + form.beforeImages.length}} / 12 张</text>
           </view>
-          <view class="manage-note">{{form.kind === 'case' ? '案例列表会完整显示封面。它也是详情轮播的第一张。' : '封面会出现在列表中，发布前至少添加 1 张实物照片。'}}</view>
+          <view class="manage-note">{{form.kind === 'case' ? '第一张为案例封面（按 4:3 铺满展示），也是详情页首图。' : '封面会出现在列表中，发布前至少添加 1 张实物照片。'}}</view>
           <view wx:if="{{errorField === 'images'}}" class="manage-error">{{error}}</view>
           <block wx:if="{{form.kind === 'case'}}">
             <view wx:if="{{form.images.length}}" class="editor-photo-card editor-main-photo">
               <button size="mini" class="editor-photo" data-index="0" bindtap="photo" aria-label="预览案例封面">
-                <image class="editor-photo-image" src="{{form.images[0].localPath || form.images[0].thumbnailUrl || form.images[0].url}}" mode="aspectFit" />
+                <image class="editor-photo-image" src="{{form.images[0].localPath || form.images[0].thumbnailUrl || form.images[0].url}}" mode="aspectFill" />
               </button>
             </view>
             <button wx:if="{{form.images.length || form.beforeImages.length < 12}}" class="secondary editor-add"
@@ -147,12 +161,6 @@
                 bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="颜色" />
             </view>
             <block wx:if="{{form.kind === 'case'}}">
-              <view class="manage-field {{activeField === 'style' ? 'field-active' : ''}}">
-                <text class="label">风格</text>
-                <input class="input" value="{{form.style}}" data-field="style" bindinput="input" maxlength="40"
-                  placeholder="例如：简约素色" placeholder-class="field-placeholder"
-                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="风格" />
-              </view>
               <view class="manage-field {{activeField === 'location' ? 'field-active' : ''}}">
                 <text class="label">案例所在村镇</text>
                 <input class="input" value="{{form.location}}" data-field="location" bindinput="input" maxlength="100"

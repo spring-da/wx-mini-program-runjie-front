@@ -44,6 +44,8 @@
       <swiper
         class="hero-swiper"
         current="{{heroIndex}}"
+        autoplay="{{heroSlides.length > 1 && !sheetVisible}}"
+        interval="{{4500}}"
         duration="{{260}}"
         circular="{{heroSlides.length > 1}}"
         bindchange="heroChanged"
@@ -64,6 +66,9 @@
         </swiper-item>
       </swiper>
       <text wx:if="{{heroSlides.length > 1}}" class="hero-count">{{heroIndex + 1}} / {{heroSlides.length}}</text>
+      <view wx:if="{{heroSlides.length > 1}}" class="hero-dots" aria-hidden="true">
+        <view wx:for="{{heroSlides}}" wx:key="id" class="hero-dot {{index === heroIndex ? 'active' : ''}}" />
+      </view>
     </view>
     <view class="home-actions">
       <button

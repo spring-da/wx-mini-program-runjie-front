@@ -4,11 +4,12 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
+  box-shadow: var(--card-shadow, 0 2px 10px rgba(48, 55, 45, 0.045));
 }
 .reaction-bar {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 10px;
+  margin-top: 4px;
 }
 .reaction-bar .reaction {
   box-sizing: border-box;
@@ -17,10 +18,12 @@
   min-height: 44px;
   margin: 0 !important;
   padding: 0 6px;
-  border-radius: 12px;
-  color: var(--sage);
-  background: #e9ebdf;
-  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(48, 55, 45, 0.04);
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.4 !important;
 }
@@ -42,7 +45,8 @@
 }
 .reaction-bar .reaction.selected {
   color: var(--brand);
-  background: #f1dfd2;
+  border-color: rgba(166, 76, 44, 0.35);
+  background: #faf0e8;
 }
 .comment-heading,
 .comment-title,
@@ -172,9 +176,15 @@
   overflow-wrap: anywhere;
 }
 .compose-field {
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: 12px;
-  background: var(--paper);
+  background: #f4eee3;
+  overflow: hidden;
+}
+.compose-field:focus-within {
+  border-color: var(--sage);
+  background: var(--field-focus-fill);
+  box-shadow: inset 0 0 0 1px var(--sage);
 }
 .comment-input {
   display: block;
@@ -182,6 +192,10 @@
   width: 100%;
   height: 82px;
   padding: 9px 11px;
+  border: 0;
+  background: transparent;
+  resize: none;
+  outline: none;
   color: var(--ink);
   font-size: 15px;
   line-height: 1.6;

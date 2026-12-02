@@ -196,6 +196,12 @@ Page({
   chooseCategory(e: WechatMiniprogram.BaseEvent) {
     this.setData({ draftCategory: e.currentTarget.dataset.category })
   },
+  quickCategory(e: WechatMiniprogram.BaseEvent) {
+    const category = e.currentTarget.dataset.category
+    if (!category || category === this.data.category) return
+    this.setData({ category, draftCategory: category })
+    return this.resetList()
+  },
   openFilter() {
     this.setData({
       sheet: 'filter',

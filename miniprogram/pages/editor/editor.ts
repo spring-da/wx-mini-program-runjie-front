@@ -28,6 +28,7 @@ Page({
   data: {
     form: { ...emptyContent },
     categories: ['单人', '双人', '三人', '转角', '组合', '其他'],
+    stylePresets: ['简约素色', '雅致花纹', '蕾丝花边', '中式实木'],
     loading: true,
     ready: false,
     busy: false,
@@ -87,6 +88,14 @@ Page({
   category(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.setData({ 'form.category': this.data.categories[Number(e.detail.value)] })
     this.changed('category')
+  },
+  chooseStyle(e: WechatMiniprogram.CustomEvent) {
+    if (this.data.busy) return
+    const value = String(e.currentTarget.dataset.style || '')
+    if (!value) return
+    const next = this.data.form.style === value ? '' : value
+    this.setData({ 'form.style': next })
+    this.changed('style')
   },
   toggle(e: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
     this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value })
