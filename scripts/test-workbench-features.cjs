@@ -140,7 +140,7 @@ function event(dataset = {}, detail = {}) {
     updatedAt: '2026-11-22T08:00:00Z',
   }
   let shopSettings = {
-    name: '闰姐沙发换衣铺',
+    name: '闰姐的沙发衣橱',
     tagline: '换个沙发套，家里新模样。',
     introduction: '认真做好每一套沙发套。',
     phone: '13900001111',

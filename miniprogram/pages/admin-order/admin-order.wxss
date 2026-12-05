@@ -117,3 +117,50 @@ button.note-preset {
 .note-footer-note {
   margin: 8px 0;
 }
+.order-trace-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.trace-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 254, 250, 0.72);
+  border: 1px solid #d5ddcd;
+  color: var(--sage);
+  font-size: 11px;
+  line-height: 16px;
+}
+.trace-blocked {
+  background: #f8eae5;
+  border-color: #e6c6bb;
+  color: #8c3d29;
+  font-weight: 500;
+}
+.order-risk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dde3d5;
+}
+button.risk-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  margin: 0 !important;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--sage);
+}
+button.risk-action-btn.is-block {
+  color: #8c3d29;
+}

@@ -23,6 +23,9 @@ export interface AdminCaseComment {
   id: string
   caseId: string
   caseTitle: string
+  userId?: string
+  userTag?: string
+  userBlocked?: boolean
   parentId?: string
   author: string
   merchant: boolean
@@ -31,6 +34,115 @@ export interface AdminCaseComment {
   createdAt: string
   canDelete?: boolean
   timeText?: string
+}
+export interface BlockedUser {
+  userId: string
+  userTag: string
+  openid?: string
+  reason?: string
+  blockedAt: string
+  blockedBy?: string
+}
+export interface ModerationLog {
+  id: string
+  userId: string
+  userTag: string
+  openid?: string
+  clientIp?: string
+  scene: string
+  reason: string
+  excerpt: string
+  createdAt: string
+  userBlocked?: boolean
+}
+export interface EvidenceOrderSummary {
+  id: string
+  name: string
+  phone: string
+  village: string
+  needs: string
+  submitIp?: string
+  createdAt: string
+}
+export interface EvidenceCommentSummary {
+  id: string
+  caseId: string
+  caseTitle: string
+  text: string
+  deleted?: boolean
+  createdAt: string
+}
+export interface UserEvidence {
+  userId: string
+  userTag: string
+  openid: string
+  createdAt: string
+  blocked: boolean
+  blockReason?: string
+  blockedAt?: string
+  orders: EvidenceOrderSummary[]
+  comments: EvidenceCommentSummary[]
+  moderationLogs: ModerationLog[]
+}
+export const moderationSceneLabels: Record<string, string> = {
+  order_create: '提交需求',
+  order_supplement: '补充资料',
+  order_request: '沟通申请',
+  case_comment: '案例留言',
+  admin_block: '限制访客',
+  admin_unblock: '解除限制',
+}
+export function formatUserEvidence(ev: UserEvidence): string {
+  const lines: string[] = [
+    `【闰姐的沙发衣橱 · 访客取证摘要】`,
+    `访客编号：${ev.userTag} (${ev.userId})`,
+    `微信 OpenID：${ev.openid || '未记录'}`,
+    `账号状态：${ev.blocked ? '已限制提交' + (ev.blockReason ? '（' + ev.blockReason + '）' : '') : '正常'}`,
+  ]
+  if (ev.moderationLogs.length) {
+    lines.push('', `— 拦截与风控记录（${ev.moderationLogs.length} 条）—`)
+    for (const log of ev.moderationLogs.slice(0, 10)) {
+      const label = moderationSceneLabels[log.scene] || log.scene
+      lines.push(
+        `[${dateTime(log.createdAt)}] ${label} | IP: ${log.clientIp || '未记录'} | ${log.reason} | 内容: ${log.excerpt}`,
+      )
+    }
+  }
+  if (ev.orders.length) {
+    lines.push('', `— 需求记录（${ev.orders.length} 条）—`)
+    for (const ord of ev.orders.slice(0, 10)) {
+      lines.push(
+        `[${dateTime(ord.createdAt)}] ${ord.name} ${ord.phone} ${ord.village} | IP: ${ord.submitIp || '未记录'} | ${ord.needs || '无文字说明'}`,
+      )
+    }
+  }
+  if (ev.comments.length) {
+    lines.push('', `— 案例留言（${ev.comments.length} 条）—`)
+    for (const cm of ev.comments.slice(0, 10)) {
+      lines.push(`[${dateTime(cm.createdAt)}] ${cm.caseTitle || cm.caseId}${cm.deleted ? '(已删)' : ''}：${cm.text}`)
+    }
+  }
+  return lines.join('\n')
+}
+export interface PopularCase {
+  id: string
+  title: string
+  category?: string
+  coverUrl?: string
+  sort: number
+  likeCount: number
+  favoriteCount: number
+  commentCount: number
+}
+export interface AdminOverview {
+  pendingOrders: number
+  publishedCases: number
+  draftCases: number
+  publishedFabrics: number
+  recentVisitorComments: number
+  totalLikes: number
+  totalFavorites: number
+  topCases: PopularCase[]
 }
 export interface Media {
   id: string
@@ -130,6 +242,9 @@ export interface Order {
   replies?: Reply[]
   internalNote?: string
   followUp?: 'contacted' | 'waiting_customer' | 'customer_updated'
+  submitIp?: string
+  userTag?: string
+  userBlocked?: boolean
   changeRequest: string
   createdAt: string
   updatedAt: string
@@ -146,7 +261,7 @@ export const statuses: Record<string, string> = {
   declined: '暂无法承接',
 }
 export const defaultSettings: Settings = {
-  name: '闰姐沙发换衣铺',
+  name: '闰姐的沙发衣橱',
   tagline: '换个沙发套，家里新模样。',
   introduction:
     '闰姐在家做沙发套，一针一线认真做。先看看换新案例，聊清布料、尺寸和价格，再安排制作。',

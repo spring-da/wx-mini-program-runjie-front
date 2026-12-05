@@ -13,6 +13,11 @@
         <text class="manage-pill {{order.hasReply ? 'is-live' : ''}}">{{order.replyLabel}}</text>
       </view>
       <view class="manage-note">{{order.createdText}} · {{order.shortId}}</view>
+      <view wx:if="{{order.userTag || order.submitIp || order.userBlocked}}" class="order-trace-row">
+        <text wx:if="{{order.userTag}}" class="trace-chip">访客 {{order.userTag}}</text>
+        <text wx:if="{{order.submitIp}}" class="trace-chip">IP {{order.submitIp}}</text>
+        <text wx:if="{{order.userBlocked}}" class="trace-chip trace-blocked">已限制提交</text>
+      </view>
       <view class="reply-contact">
         <image src="/assets/icons/phone.svg" class="contact-icon" aria-hidden="true" />
         <text>{{order.phone}}</text>
@@ -29,6 +34,15 @@
       <view class="manage-section-actions">
         <button class="outline" bindtap="phone">拨打电话</button>
         <button class="secondary" bindtap="writeReply">写文字回复</button>
+      </view>
+      <view wx:if="{{order.userId}}" class="order-risk-actions">
+        <button size="mini" class="link risk-action-btn" bindtap="copyEvidence" disabled="{{!!busy}}">
+          {{busy === 'evidence' ? '整理中…' : '复制取证摘要'}}
+        </button>
+        <button size="mini" class="link risk-action-btn {{order.userBlocked ? 'is-unblock' : 'is-block'}}"
+          bindtap="toggleBlockUser" disabled="{{!!busy}}">
+          {{busy === 'block' ? '处理中…' : order.userBlocked ? '解除提交限制' : '限制该访客'}}
+        </button>
       </view>
     </view>
 

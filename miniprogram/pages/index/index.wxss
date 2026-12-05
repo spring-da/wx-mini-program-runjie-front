@@ -515,3 +515,6 @@ page {
     line-height: 12px;
   }
 }
+.sheet-poster-btn {
+  margin-top: 12px;
+}

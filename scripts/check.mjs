@@ -32,6 +32,8 @@ const builtins = new Set([
   'radio',
   'radio-group',
   'form',
+  'canvas',
+  'page-container',
 ])
 const globalComponents = app.usingComponents || {}
 const componentEntries = new Set(Object.values(globalComponents))

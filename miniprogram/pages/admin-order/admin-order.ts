@@ -1,5 +1,5 @@
-import { adminApi, message, call, preview, preparePhotoPreviews } from '../../services/api'
-import { Order, followUpLabels, imageLinksNeedRefresh, presentInquiry } from '../../services/models'
+import { adminApi, confirm, message, call, preview, preparePhotoPreviews } from '../../services/api'
+import { Order, UserEvidence, followUpLabels, formatUserEvidence, imageLinksNeedRefresh, presentInquiry } from '../../services/models'
 import { openInquiryLocation } from '../../services/inquiry-location'
 import { markUpdated } from '../../services/updates'
 import { guardUnsavedChanges } from '../../utils/unsaved'
@@ -7,7 +7,7 @@ Page({
   data: {
     order: null as ReturnType<typeof presentInquiry> | null,
     loading: true,
-    busy: '' as '' | 'reply' | 'follow_up' | 'note',
+    busy: '' as '' | 'reply' | 'follow_up' | 'note' | 'block' | 'evidence',
     error: '',
     replyText: '',
     replyError: '',
@@ -170,5 +170,51 @@ Page({
     const fresh = this.data.order?.images || []
     const index = fresh.findIndex((image) => image.id === selected.id)
     if (!this.disposed && index >= 0) await preview(fresh, index, true)
+  },
+  async copyEvidence() {
+    const userId = this.data.order?.userId
+    if (!userId || this.data.busy) return
+    this.setData({ busy: 'evidence' })
+    try {
+      const ev = await adminApi<UserEvidence>('/admin/users/' + encodeURIComponent(userId) + '/evidence')
+      if (!this.disposed) {
+        wx.setClipboardData({
+          data: formatUserEvidence(ev),
+          success: () => wx.showToast({ title: '取证摘要已复制', icon: 'success' }),
+        })
+      }
+    } catch (e) {
+      if (!this.disposed) wx.showToast({ title: message(e), icon: 'none' })
+    } finally {
+      if (!this.disposed) this.setData({ busy: '' })
+    }
+  },
+  async toggleBlockUser() {
+    const order = this.data.order
+    if (!order?.userId || this.data.busy) return
+    const blocking = !order.userBlocked
+    const ok = await confirm(
+      blocking
+        ? '限制后该访客将无法再提交需求或发表案例留言，历史记录会保留以便取证。'
+        : '解除限制后，该访客可以重新提交需求与发表留言。',
+      blocking ? '限制该访客提交吗？' : '解除限制吗？',
+    )
+    if (!ok || this.disposed) return
+    this.setData({ busy: 'block' })
+    try {
+      await adminApi('/admin/users/' + encodeURIComponent(order.userId) + '/block', 'POST', {
+        blocked: blocking,
+        reason: '工作台需求页标记',
+      })
+      if (!this.disposed) {
+        this.setData({ 'order.userBlocked': blocking, busy: '' })
+        wx.showToast({ title: blocking ? '已限制该访客' : '已解除提交限制', icon: 'success' })
+      }
+    } catch (e) {
+      if (!this.disposed) {
+        this.setData({ busy: '' })
+        wx.showToast({ title: message(e), icon: 'none' })
+      }
+    }
   },
 })

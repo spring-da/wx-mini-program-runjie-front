@@ -83,9 +83,9 @@ async function connect() {
       })
       let homeLayout
       for (const name of ['workbench-lock', 'workbench-home', 'workbench-content', 'workbench-fabrics',
-        'workbench-orders', 'workbench-comments', 'workbench-carousel', 'workbench-carousel-short', 'workbench-editor', 'workbench-settings',
+        'workbench-orders', 'workbench-comments', 'workbench-moderation', 'workbench-carousel', 'workbench-carousel-short', 'workbench-editor', 'workbench-settings',
         'workbench-settings-error', 'workbench-settings-wechat', 'index-service-wechat', 'consult-success-wechat', 'inquiry-detail-no-phone',
-        'detail-case-preview', 'detail-community', 'favorites-content', 'mine-viewport-mismatch', 'consult-location', ...(width === 375
+        'detail-case-preview', 'detail-community', 'detail-compare-split', 'detail-wechat-sheet', 'detail-poster', 'favorites-content', 'mine-viewport-mismatch', 'consult-location', ...(width === 375
         ? [
             'index',
             'catalog',
@@ -315,6 +315,73 @@ async function connect() {
                 if(bounds(button).height<44||bounds(button).width<44||button.scrollWidth>button.clientWidth+1)
                   failures.push('reaction control is clipped');
               }
+            }
+            if(${JSON.stringify(name)}==='detail-compare-split'){
+              const stage=document.querySelector('.compare-stage');
+              const divider=document.querySelector('.compare-divider');
+              const beforeLayer=document.querySelector('.compare-before-layer');
+              const tabs=[...document.querySelectorAll('.photo-comparison button')];
+              const selectedSplit=document.querySelector('.comparison-button.selected[data-group="split"][aria-pressed="true"]');
+              const header=document.querySelector('.detail-header');
+              const quickBar=document.querySelector('.detail-quick-bar');
+              const quickBtns=quickBar?[...quickBar.querySelectorAll('button')]:[];
+              const bounds=el=>el.getBoundingClientRect();
+              if(!stage||!divider||!beforeLayer||!selectedSplit||document.querySelectorAll('.gallery-overlay').length!==1||bounds(stage).left>1||bounds(stage).right<innerWidth-1||bounds(stage).height<150)
+                failures.push('split compare stage broken');
+              if(tabs.length!==3||tabs.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
+                failures.push('comparison buttons clipped');
+              if(!quickBar||quickBtns.length!==2||bounds(quickBar).top<bounds(header).bottom-1||quickBtns.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
+                failures.push('detail quick action bar clipped or misaligned');
+            }
+            if(${JSON.stringify(name)}==='detail-wechat-sheet'){
+              const qr=document.querySelector('.detail-wechat-card .wechat-qr-image');
+              const btns=[...document.querySelectorAll('.sheet-content button')];
+              if(!document.querySelector('.sheet-panel')||!qr||!qr.naturalWidth||btns.some(b=>b.getBoundingClientRect().height<44||b.scrollWidth>b.clientWidth+1))
+                failures.push('detail wechat sheet broken');
+            }
+            if(${JSON.stringify(name)}==='detail-poster'){
+              const dialog=document.querySelector('.poster-dialog');
+              const preview=document.querySelector('.poster-preview');
+              const close=document.querySelector('.poster-close');
+              const actions=[...document.querySelectorAll('.poster-actions button')];
+              const bounds=el=>el.getBoundingClientRect();
+              if(!dialog||bounds(dialog).top<8||bounds(dialog).bottom>innerHeight-8||bounds(dialog).left<8||bounds(dialog).right>innerWidth-8)
+                failures.push('poster dialog outside viewport');
+              if(!preview||!preview.naturalWidth)
+                failures.push('poster preview image missing');
+              if(!close||bounds(close).width<44||bounds(close).height<44||actions.length!==2||actions.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
+                failures.push('poster action buttons clipped');
+            }
+            if(${JSON.stringify(name)}==='workbench-home'){
+              const remind=document.querySelector('.comment-remind-entry');
+              const metrics=[...document.querySelectorAll('.overview-metric')];
+              const popular=[...document.querySelectorAll('.popular-row')];
+              const bounds=el=>el.getBoundingClientRect();
+              if(!remind||bounds(remind).height<44||metrics.length!==3||popular.length!==3)
+                failures.push('workbench overview layout incomplete');
+              if(popular.some(row=>{const img=row.querySelector('.popular-thumb');return bounds(row).height<44||(img&&img.tagName==='IMG'&&!img.naturalWidth)||row.scrollWidth>row.clientWidth+1;}))
+                failures.push('workbench popular row clipped or image missing');
+            }
+            if(${JSON.stringify(name)}==='workbench-content'){
+              const cards=[...document.querySelectorAll('.content-card')];
+              const pinned=document.querySelector('.status-pinned');
+              const actions=[...document.querySelectorAll('.content-action-btn')];
+              const bounds=el=>el.getBoundingClientRect();
+              if(cards.length<2||!pinned||actions.length<2||actions.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
+                failures.push('workbench content card pin actions clipped');
+            }
+            if(${JSON.stringify(name)}==='workbench-moderation'){
+              const cards=[...document.querySelectorAll('.moderation-card')];
+              const btns=[...document.querySelectorAll('.moderation-action-btn')];
+              const bounds=el=>el.getBoundingClientRect();
+              if(cards.length<2||btns.length<4||btns.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
+                failures.push('workbench moderation cards clipped');
+            }
+            if(${JSON.stringify(name)}==='inquiry-reply'){
+              const riskBtns=[...document.querySelectorAll('.risk-action-btn')];
+              const bounds=el=>el.getBoundingClientRect();
+              if(!document.querySelector('.order-trace-row')||riskBtns.length!==2||riskBtns.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
+                failures.push('admin order risk actions clipped');
             }
             for(const card of document.querySelectorAll('.case-card')){
               const bounds=card.getBoundingClientRect();

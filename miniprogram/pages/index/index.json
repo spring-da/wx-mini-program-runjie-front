@@ -3,6 +3,7 @@
   "backgroundTextStyle": "dark",
   "navigationStyle": "custom",
   "usingComponents": {
-    "bottom-sheet": "/components/bottom-sheet/bottom-sheet"
+    "bottom-sheet": "/components/bottom-sheet/bottom-sheet",
+    "share-poster": "/components/share-poster/share-poster"
   }
 }

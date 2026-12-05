@@ -1,0 +1,27 @@
+<view wx:if="{{visible}}" class="poster-layer" catchtouchmove="noop">
+  <view class="poster-mask" bindtap="close" aria-label="关闭宣传海报"></view>
+  <view class="poster-dialog" role="dialog" aria-modal="true" aria-label="朋友圈宣传海报">
+    <view class="poster-heading">
+      <text class="poster-heading-title">朋友圈宣传海报</text>
+      <button size="mini" class="poster-close" bindtap="close" aria-label="关闭海报弹窗">×</button>
+    </view>
+    <view class="poster-stage">
+      <view wx:if="{{generating}}" class="poster-status">
+        <view class="poster-status-title">正在生成高清海报…</view>
+        <view class="poster-status-note">正在排版实拍照片与专属小程序码</view>
+      </view>
+      <view wx:elif="{{error}}" class="poster-status">
+        <view class="poster-status-title">{{error}}</view>
+        <button size="mini" class="secondary poster-retry" bindtap="retry">重新生成</button>
+      </view>
+      <image wx:elif="{{posterPath}}" class="poster-preview" src="{{posterPath}}" mode="aspectFit"
+        show-menu-by-longpress="{{true}}" bindtap="previewPoster" aria-label="点击查看大图或长按保存海报" />
+    </view>
+    <view wx:if="{{posterPath}}" class="poster-tip">长按海报图片也可直接转发给好友或保存</view>
+    <view class="poster-actions">
+      <button size="mini" class="outline" open-type="share" disabled="{{generating}}">转发给好友</button>
+      <button size="mini" class="primary" bindtap="savePoster" disabled="{{generating || !posterPath}}">保存发朋友圈</button>
+    </view>
+    <canvas type="2d" id="poster-canvas" class="poster-canvas" style="width: 375px; height: 530px;" />
+  </view>
+</view>

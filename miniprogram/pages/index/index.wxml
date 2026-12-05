@@ -182,7 +182,7 @@
 <bottom-sheet
   visible="{{sheetVisible}}"
   title="{{sheet === 'service' ? '服务范围与联系' : '关于闰姐'}}"
-  body-height="{{sheet === 'service' ? ((settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 380 : 290) : 220}}"
+  body-height="{{sheet === 'service' ? ((settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 440 : 350) : 290}}"
   bind:close="closeSheet"
 >
   <block wx:if="{{sheet === 'service'}}">
@@ -221,9 +221,35 @@
         <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="secondary" bindtap="saveWechatQr">保存二维码</button>
       </view>
     </view>
+    <button class="outline sheet-poster-btn" bindtap="openPoster">生成店铺宣传海报</button>
   </block>
   <block wx:else>
     <view class="sheet-copy">{{settings.introduction}}</view>
     <view class="sheet-note">{{settings.contactHours}}</view>
+    <button class="outline sheet-poster-btn" bindtap="openPoster">生成店铺宣传海报</button>
   </block>
 </bottom-sheet>
+<share-poster
+  visible="{{posterOpen}}"
+  mode="shop"
+  title="{{settings.name || '闰姐的沙发衣橱'}}"
+  subtitle="{{settings.introduction || settings.tagline || '量体打版，全拆可洗，让旧沙发焕然一新'}}"
+  tags="{{posterTags}}"
+  cover-url="{{(heroSlides[heroIndex] && heroSlides[heroIndex].src) || caseCover || ''}}"
+  shop-name="{{settings.name}}"
+  tagline="{{settings.tagline}}"
+  phone="{{settings.phone}}"
+  wechat-id="{{settings.wechatId}}"
+  service-area="{{settings.serviceArea}}"
+  wechat-qr-url="{{(settings.wechatQr && settings.wechatQr.url) || ''}}"
+  bind:close="closePoster"
+/>
+<page-container
+  show="{{backGuard}}"
+  duration="{{0}}"
+  overlay="{{false}}"
+  position="bottom"
+  custom-style="height: 0; min-height: 0; overflow: hidden; background: transparent; pointer-events: none;"
+  bind:beforeleave="onBackGuardLeave"
+  bind:afterleave="onBackGuardAfterLeave"
+/>

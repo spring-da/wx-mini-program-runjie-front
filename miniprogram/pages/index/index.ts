@@ -2,6 +2,15 @@ import { api, copyWechat, message, call, notify, preview, savePublicImage } from
 import { dataVersion, markUpdated } from '../../services/updates'
 import { enablePublicSharing, shopShare } from '../../services/sharing'
 import { CarouselItem, Content, Media, Settings, defaultSettings, imageLinksNeedRefresh, publicSettings } from '../../services/models'
+import {
+  HOME_TAB,
+  armTabBackGuard,
+  cleanupTabBackGuard,
+  disarmTabBackGuard,
+  handleBackGuardAfterLeave,
+  handleBackGuardLeave,
+  syncOverlayBackGuard,
+} from '../../services/tab-history'
 
 interface HeroSlide {
   id: string
@@ -39,6 +48,9 @@ Page({
     failedHero: {} as Record<string, boolean>,
     sheet: 'about',
     sheetVisible: false,
+    posterOpen: false,
+    posterTags: ['量体打版', '全拆可洗', '线下选布'],
+    backGuard: false,
   },
   loadedVersion: '',
   pendingLoad: null as Promise<void> | null,
@@ -68,6 +80,7 @@ Page({
   },
   onShow() {
     this.visible = true
+    armTabBackGuard(this, HOME_TAB, this.data.sheetVisible || this.data.posterOpen)
     if (
       this.loadedVersion !== dataVersion('settings', 'content', 'carousel') ||
       this.data.error ||
@@ -90,6 +103,7 @@ Page({
   },
   onUnload() {
     this.visible = false
+    cleanupTabBackGuard(this)
     this.loadSequence++
     this.pendingLoad = null
   },
@@ -103,7 +117,9 @@ Page({
   },
   onHide() {
     this.visible = false
+    disarmTabBackGuard(this)
     this.closeSheet()
+    this.closePoster()
   },
   fitTagline() {
     // Measure the actual system font, including punctuation, against the padded content width.
@@ -270,18 +286,49 @@ Page({
   },
   service() {
     this.setData({ sheet: 'service', sheetVisible: true })
+    syncOverlayBackGuard(this, HOME_TAB, true)
   },
   about() {
     this.setData({ sheet: 'about', sheetVisible: true })
+    syncOverlayBackGuard(this, HOME_TAB, true)
   },
   closeSheet() {
     this.setData({ sheetVisible: false })
+    syncOverlayBackGuard(this, HOME_TAB, this.data.posterOpen)
+  },
+  openPoster() {
+    this.setData({ sheetVisible: false, posterOpen: true })
+    syncOverlayBackGuard(this, HOME_TAB, true)
+  },
+  closePoster() {
+    this.setData({ posterOpen: false })
+    syncOverlayBackGuard(this, HOME_TAB, this.data.sheetVisible)
+  },
+  onBackGuardLeave() {
+    handleBackGuardLeave(this, HOME_TAB, () => {
+      if (this.data.posterOpen) {
+        this.closePoster()
+        return true
+      }
+      if (this.data.sheetVisible) {
+        this.closeSheet()
+        return true
+      }
+      return false
+    })
+  },
+  onBackGuardAfterLeave() {
+    handleBackGuardAfterLeave(this, HOME_TAB)
+  },
+  shareCoverUrl() {
+    const slide = this.data.heroSlides[this.data.heroIndex] || this.data.heroSlides[0]
+    return slide?.photo?.thumbnailUrl || slide?.photo?.url || slide?.src || this.data.caseCover || ''
   },
   onShareAppMessage() {
-    return shopShare(this.data.settings)
+    return shopShare(this.data.settings, this.shareCoverUrl())
   },
   onShareTimeline() {
-    const { title, imageUrl } = shopShare(this.data.settings)
+    const { title, imageUrl } = shopShare(this.data.settings, this.shareCoverUrl())
     return { title, imageUrl }
   },
 })

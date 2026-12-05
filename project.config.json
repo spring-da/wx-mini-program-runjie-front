@@ -13,12 +13,12 @@
     },
     "coverView": false,
     "postcss": false,
-    "minified": false,
+    "minified": true,
     "enhance": true,
     "showShadowRootInWxmlPanel": false,
     "packNpmRelationList": [],
-    "ignoreUploadUnusedFiles": false,
-    "ignoreDevUnusedFiles": false,
+    "ignoreUploadUnusedFiles": true,
+    "ignoreDevUnusedFiles": true,
     "compileHotReLoad": false,
     "skylineRenderEnable": true,
     "es6": true,
@@ -57,6 +57,22 @@
       {
         "type": "file",
         "value": "miniprogram/assets/fabric-demo-clay-v1.jpg"
+      },
+      {
+        "type": "file",
+        "value": "miniprogram/assets/fabric-swatches-v1.jpg"
+      },
+      {
+        "type": "file",
+        "value": "miniprogram/assets/hero-cream-v1.jpg"
+      },
+      {
+        "type": "file",
+        "value": "miniprogram/assets/hero-modern-v1.jpg"
+      },
+      {
+        "type": "file",
+        "value": "miniprogram/assets/hero-retro-v1.jpg"
       }
     ]
   },

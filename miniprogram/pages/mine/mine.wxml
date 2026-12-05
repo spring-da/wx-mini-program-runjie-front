@@ -64,4 +64,13 @@
       </view>
     </view>
   </bottom-sheet></view>
+  <page-container
+    show="{{backGuard}}"
+    duration="{{0}}"
+    overlay="{{false}}"
+    position="bottom"
+    custom-style="height: 0; min-height: 0; overflow: hidden; background: transparent; pointer-events: none;"
+    bind:beforeleave="onBackGuardLeave"
+    bind:afterleave="onBackGuardAfterLeave"
+  />
 </view>

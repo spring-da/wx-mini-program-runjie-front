@@ -123,6 +123,16 @@ async function finish(promise, overrides = {}, failRoute = '') {
   const values = {
     '/settings': settings,
     '/admin/session': { unlocked: true },
+    '/admin/overview': {
+      pendingOrders: 2,
+      publishedCases: 1,
+      draftCases: 0,
+      publishedFabrics: 0,
+      recentVisitorComments: 0,
+      totalLikes: 0,
+      totalFavorites: 0,
+      topCases: [],
+    },
     '/home-carousel': [],
     '/me': { id: 'test-user', role: 'customer' },
     '/admin/orders': orders,

@@ -3,6 +3,13 @@ import { InquiryLocation, Media, Settings, Order, defaultSettings, imageLinksNee
 import { chooseInquiryLocation } from '../../services/inquiry-location'
 import { screenLayout } from '../../utils/layout'
 import { dataVersion, markUpdated } from '../../services/updates'
+import {
+  armTabBackGuard,
+  cleanupTabBackGuard,
+  disarmTabBackGuard,
+  handleBackGuardAfterLeave,
+  handleBackGuardLeave,
+} from '../../services/tab-history'
 const emptyForm = {
   name: '',
   phone: '',
@@ -51,6 +58,7 @@ Page({
     compact: false,
     focusedField: '',
     photosOpen: false,
+    backGuard: false,
   },
   requestKey: '',
   draftPhotoIds: [] as string[],
@@ -82,6 +90,7 @@ Page({
   },
   onShow() {
     this.visible = true
+    armTabBackGuard(this, '/pages/consult/consult')
     this.updateLayout()
     this.applyEntryIntent()
     void this.loadDraftPhotos()
@@ -135,6 +144,7 @@ Page({
   },
   onHide() {
     this.visible = false
+    disarmTabBackGuard(this)
     this.setData({
       preferencesOpen: false,
       privacySheet: false,
@@ -148,6 +158,7 @@ Page({
   onUnload() {
     this.active = false
     this.visible = false
+    cleanupTabBackGuard(this)
     this.settingsSequence++
     this.pendingSettings = null
     this.saveDraft()
@@ -445,5 +456,29 @@ Page({
     if (imageLinksNeedRefresh([qr.url])) await this.loadSettings()
     const fresh = this.data.settings.wechatQr
     if (this.active && fresh) await savePublicImage(fresh)
+  },
+  onBackGuardLeave() {
+    handleBackGuardLeave(this, '/pages/consult/consult', () => {
+      if (this.data.privacySheet) {
+        this.closePrivacy()
+        return true
+      }
+      if (this.data.preferencesOpen) {
+        this.closePreferences()
+        return true
+      }
+      if (this.data.photosOpen) {
+        this.closePhotos()
+        return true
+      }
+      if (this.data.locationDetailsOpen) {
+        this.closeLocationDetails()
+        return true
+      }
+      return false
+    })
+  },
+  onBackGuardAfterLeave() {
+    handleBackGuardAfterLeave(this, '/pages/consult/consult')
   },
 })

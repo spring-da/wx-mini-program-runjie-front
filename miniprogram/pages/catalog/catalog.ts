@@ -4,6 +4,13 @@ import { dataVersion, markUpdated } from '../../services/updates'
 import { enablePublicSharing } from '../../services/sharing'
 import { presentContentPhotos } from '../../services/content-photos'
 import { appendUnique, batchSize, fetchListPage, groupSize, initialList, ListResult } from '../../services/list-paging'
+import {
+  armTabBackGuard,
+  cleanupTabBackGuard,
+  disarmTabBackGuard,
+  handleBackGuardAfterLeave,
+  handleBackGuardLeave,
+} from '../../services/tab-history'
 
 function catalogShare(kind: string) {
   return kind === 'fabric'
@@ -27,6 +34,7 @@ Page({
     sheet: '',
     draftCategory: '全部',
     draftStyle: '全部',
+    backGuard: false,
   },
   loadedKind: '',
   onLoad(query?: Record<string, string | undefined>) {
@@ -41,6 +49,7 @@ Page({
   pendingLoad: null as { key: string; promise: Promise<void> } | null,
   searchTimer: null as ReturnType<typeof setTimeout> | null,
   onShow() {
+    armTabBackGuard(this, '/pages/catalog/catalog')
     const kind = wx.getStorageSync('rj_catalog_kind')
     if (kind) wx.removeStorageSync('rj_catalog_kind')
     if ((kind === 'case' || kind === 'fabric') && kind !== this.data.kind) {
@@ -67,9 +76,11 @@ Page({
     }
   },
   onHide() {
+    disarmTabBackGuard(this)
     this.closeSheet()
   },
   onUnload() {
+    cleanupTabBackGuard(this)
     this.cancelSearch()
     this.loadSequence++
     this.pendingLoad = null
@@ -217,6 +228,18 @@ Page({
   },
   closeSheet() {
     this.setData({ sheet: '' })
+  },
+  onBackGuardLeave() {
+    handleBackGuardLeave(this, '/pages/catalog/catalog', () => {
+      if (this.data.sheet) {
+        this.closeSheet()
+        return true
+      }
+      return false
+    })
+  },
+  onBackGuardAfterLeave() {
+    handleBackGuardAfterLeave(this, '/pages/catalog/catalog')
   },
   resetFilter() {
     this.setData({ draftCategory: '全部', draftStyle: '全部' })

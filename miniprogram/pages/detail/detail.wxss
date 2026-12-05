@@ -341,3 +341,110 @@
 .fixed-action .detail-contact {
   font-size: 28rpx;
 }
+.compare-stage {
+  position: relative;
+  width: 100%;
+  height: min(75vw, 360px);
+  background: #e8e1d4;
+  overflow: hidden;
+  user-select: none;
+}
+.compare-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 253, 249, 0.94);
+  box-shadow: 0 0 8px rgba(24, 21, 18, 0.28);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.compare-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 34px;
+  height: 34px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(48, 55, 45, 0.92);
+  border: 2px solid #fffdf9;
+  color: #fffdf9;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 30px;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(24, 21, 18, 0.28);
+  box-sizing: border-box;
+}
+.compare-tag {
+  position: absolute;
+  top: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #fffaf2;
+  pointer-events: none;
+}
+.compare-tag-before {
+  left: 10px;
+  background: rgba(34, 27, 22, 0.68);
+}
+.compare-tag-after {
+  right: 10px;
+  background: rgba(76, 101, 81, 0.88);
+}
+.detail-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+button.detail-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 116px;
+  min-height: 44px;
+  height: 44px;
+  margin: 0 !important;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--card-shadow);
+}
+button.detail-wechat-btn {
+  background: #edf1e6;
+  border-color: #d6dfd0;
+  color: var(--sage);
+}
+.quick-btn-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.detail-wechat-card {
+  margin-top: 0;
+}
+.sheet-poster-btn {
+  margin-top: 12px;
+}

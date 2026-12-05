@@ -1,4 +1,4 @@
-import { api, message, preview, call } from '../../services/api'
+import { api, copyWechat, message, preview, call, savePublicImage } from '../../services/api'
 import { Content, Settings, defaultSettings, imageLinksNeedRefresh } from '../../services/models'
 import { enablePublicSharing, shopShare } from '../../services/sharing'
 import { presentContentPhotos } from '../../services/content-photos'
@@ -14,10 +14,17 @@ Page({
     photoIndex: 0,
     draftPreview: false,
     compareBefore: false,
+    compareMode: '' as '' | 'split' | 'after' | 'before',
+    compareSplit: 50,
+    compareTouched: false,
+    wechatSheet: false,
+    posterOpen: false,
+    posterTags: [] as string[],
   },
   id: '',
   pendingLoad: null as Promise<void> | null,
   active: true,
+  compareRect: null as { left: number; width: number } | null,
   onLoad(q: Record<string, string | undefined>) {
     wx.hideShareMenu?.({ menus: ['shareAppMessage', 'shareTimeline'] })
     if (q.preview === '1') {
@@ -28,7 +35,12 @@ Page({
       wx.setNavigationBarTitle({ title: '案例发布预览' })
       return
     }
-    this.id = q.id || ''
+    let id = q.id || ''
+    if (!id && q.scene) {
+      const raw = decodeURIComponent(q.scene).trim()
+      id = /^[a-f0-9]{32}$/i.test(raw) ? 'c_' + raw : raw
+    }
+    this.id = id
     this.load()
   },
   onShow() {
@@ -56,11 +68,24 @@ Page({
         if (!this.active) return
         if (content.status === 'rejected') throw content.reason
         const item = presentContentPhotos(content.value)
-        const compareBefore = this.data.compareBefore && !!item.beforeImages.length
+        const hasSplit = item.kind === 'case' && item.beforeImages.length > 0 && item.images.length > 0
+        const compareMode = this.data.compareMode || (hasSplit ? 'split' : 'after')
+        const compareBefore = compareMode === 'before' && item.beforeImages.length > 0
         const field = compareBefore ? 'beforeImages' : 'images'
         const currentPhoto = this.data.item?.[field][this.data.photoIndex]?.id
         const photoIndex = Math.max(0, item[field].findIndex((image) => image.id === currentPhoto))
-        this.setData({ item, compareBefore, photoIndex, failedImages: {} })
+        const posterTags = (item.kind === 'case'
+          ? [item.category || '沙发套定制', item.style]
+          : [item.fabricCode, item.available ? '可咨询' : '暂不可选']
+        ).filter((tag): tag is string => Boolean(tag))
+        this.setData({
+          item,
+          compareBefore,
+          compareMode: compareBefore ? 'before' : hasSplit && compareMode === 'split' ? 'split' : 'after',
+          photoIndex,
+          posterTags,
+          failedImages: {},
+        })
         if (settings.status === 'fulfilled') this.setData({ settings: settings.value })
         enablePublicSharing()
         wx.setNavigationBarTitle({ title: item.kind === 'case' ? '换新案例' : '布料详情' })
@@ -106,8 +131,78 @@ Page({
     }
   },
   showComparison(e: WechatMiniprogram.BaseEvent) {
-    const compareBefore = e.currentTarget.dataset.group === 'before'
-    if (compareBefore !== this.data.compareBefore) this.setData({ compareBefore, photoIndex: 0 })
+    const group = String(e.currentTarget.dataset.group || 'after') as 'split' | 'after' | 'before'
+    const compareBefore = group === 'before'
+    if (group === this.data.compareMode && compareBefore === this.data.compareBefore) return
+    this.compareRect = null
+    this.setData({ compareMode: group, compareBefore, photoIndex: 0 })
+  },
+  measureCompareStage(clientX: number) {
+    wx.createSelectorQuery()
+      .in(this)
+      .select('.compare-stage')
+      .boundingClientRect((rect) => {
+        const box = Array.isArray(rect) ? rect[0] : rect
+        if (!box || !box.width) return
+        this.compareRect = { left: box.left, width: box.width }
+        this.updateCompareFromX(clientX)
+      })
+      .exec()
+  },
+  updateCompareFromX(clientX: number) {
+    if (!this.compareRect || !this.compareRect.width) {
+      this.measureCompareStage(clientX)
+      return
+    }
+    const ratio = ((clientX - this.compareRect.left) / this.compareRect.width) * 100
+    const compareSplit = Math.round(Math.max(8, Math.min(92, ratio)))
+    if (compareSplit !== this.data.compareSplit || !this.data.compareTouched) {
+      this.setData({ compareSplit, compareTouched: true })
+    }
+  },
+  compareTouchStart(e: WechatMiniprogram.TouchEvent) {
+    const x = e.touches?.[0]?.clientX
+    if (typeof x === 'number') this.measureCompareStage(x)
+  },
+  compareTouchMove(e: WechatMiniprogram.TouchEvent) {
+    const x = e.touches?.[0]?.clientX
+    if (typeof x === 'number') this.updateCompareFromX(x)
+  },
+  compareTap(e: WechatMiniprogram.BaseEvent & { detail?: { x?: number }; touches?: Array<{ clientX: number }> }) {
+    const x = e.detail?.x ?? e.touches?.[0]?.clientX
+    if (typeof x === 'number') this.measureCompareStage(x)
+  },
+  openWechat() {
+    if (!this.data.draftPreview) this.setData({ wechatSheet: true })
+  },
+  closeWechat() {
+    this.setData({ wechatSheet: false })
+  },
+  copyWechat() {
+    copyWechat(this.data.settings.wechatId)
+  },
+  async previewWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.load()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) preview([fresh])
+  },
+  async saveWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.load()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) await savePublicImage(fresh)
+  },
+  openPoster() {
+    if (!this.data.draftPreview && this.data.item) this.setData({ posterOpen: true, wechatSheet: false })
+  },
+  closePoster() {
+    this.setData({ posterOpen: false })
+  },
+  onHide() {
+    if (this.data.posterOpen) this.setData({ posterOpen: false })
   },
   catalog() {
     wx.switchTab({ url: '/pages/catalog/catalog' })
@@ -121,18 +216,33 @@ Page({
   phone() {
     call(this.data.settings.phone)
   },
+  shareCoverUrl() {
+    const item = this.data.item
+    const photo = item?.images[0] || item?.beforeImages[0]
+    return photo?.thumbnailUrl || photo?.url || ''
+  },
+  shareTitleText() {
+    const item = this.data.item
+    if (!item) return shopShare(this.data.settings).title
+    if (item.kind === 'case') return item.title ? `${item.title} · 闰姐沙发换新` : '闰姐沙发换新案例'
+    return `${item.title || '布料样本'}${item.fabricCode ? ` (${item.fabricCode})` : ''} · 闰姐选布`
+  },
   onShareAppMessage() {
     if (!this.data.item || this.data.draftPreview) return shopShare(this.data.settings)
+    const imageUrl = this.shareCoverUrl()
     return {
-      title: this.data.item.title,
+      title: this.shareTitleText(),
       path: '/pages/detail/detail?id=' + encodeURIComponent(this.id),
+      ...(imageUrl ? { imageUrl } : {}),
     }
   },
   onShareTimeline() {
     if (!this.data.item || this.data.draftPreview) return { title: shopShare(this.data.settings).title, query: '' }
+    const imageUrl = this.shareCoverUrl()
     return {
-      title: this.data.item.title,
+      title: this.shareTitleText(),
       query: 'id=' + encodeURIComponent(this.id),
+      ...(imageUrl ? { imageUrl } : {}),
     }
   },
 })

@@ -1,12 +1,12 @@
 {
   "name": "runjie-sofa-miniprogram",
   "version": "1.0.0",
-  "description": "闰姐沙发换衣铺微信小程序",
+  "description": "闰姐的沙发衣橱微信小程序",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "check": "node scripts/check.mjs",
     "smoke": "node scripts/smoke.cjs",
-    "test:mobile": "node scripts/test-mobile-ui.cjs && node scripts/test-tab-cache.cjs && node scripts/test-list-compat.cjs && node scripts/test-workbench-features.cjs"
+    "test:mobile": "node scripts/test-mobile-ui.cjs && node scripts/test-tab-cache.cjs && node scripts/test-list-compat.cjs && node scripts/test-workbench-features.cjs && node scripts/test-poster-detail.cjs && node scripts/test-workbench-overview.cjs && node scripts/test-moderation-workbench.cjs && node scripts/test-tab-back-guard.cjs"
   },
   "keywords": [],
   "author": "",

@@ -396,6 +396,51 @@ export function copyWechat(wechatId?: string) {
     fail: () => wx.showToast({ title: '复制失败，请长按微信号复制', icon: 'none' }),
   })
 }
+export async function downloadToTempFile(url: string): Promise<string> {
+  if (!url) throw new Error('缺少图片地址')
+  return /^https?:\/\//i.test(url) ? downloadPhoto(url) : url
+}
+
+export async function saveTempImageToAlbum(filePath: string, fallbackPreview = true): Promise<boolean> {
+  if (!filePath) return false
+  try {
+    await requirePrivacy()
+  } catch (e) {
+    notify(e)
+    return false
+  }
+  return saveAlbumPath(
+    filePath,
+    '海报已保存到相册',
+    fallbackPreview
+      ? () => {
+          wx.showToast({ title: '可长按图片直接保存或发送朋友', icon: 'none' })
+          wx.previewImage({ urls: [filePath], current: filePath, showmenu: true })
+        }
+      : undefined,
+  )
+}
+
+function saveAlbumPath(filePath: string, successTitle: string, onFallback?: () => void): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    wx.saveImageToPhotosAlbum({
+      filePath,
+      success: () => {
+        wx.showToast({ title: successTitle, icon: 'success' })
+        resolve(true)
+      },
+      fail: (err) => {
+        if (err?.errMsg?.includes('cancel')) {
+          resolve(false)
+          return
+        }
+        onFallback?.()
+        resolve(false)
+      },
+    })
+  })
+}
+
 export async function savePublicImage(image?: Media | null) {
   if (!image?.localPath && !image?.url) return
   try {
@@ -414,23 +459,9 @@ export async function savePublicImage(image?: Media | null) {
     return
   }
   wx.hideLoading()
-  await new Promise<void>((resolve) => {
-    wx.saveImageToPhotosAlbum({
-      filePath: savedPath,
-      success: () => {
-        wx.showToast({ title: '二维码已保存到相册', icon: 'success' })
-        resolve()
-      },
-      fail: (err) => {
-        if (err?.errMsg?.includes('cancel')) {
-          resolve()
-          return
-        }
-        wx.showToast({ title: '可长按大图直接识别或保存', icon: 'none' })
-        void preview([image], 0, false, true)
-        resolve()
-      },
-    })
+  await saveAlbumPath(savedPath, '二维码已保存到相册', () => {
+    wx.showToast({ title: '可长按大图直接识别或保存', icon: 'none' })
+    void preview([image], 0, false, true)
   })
 }
 export function call(phone: string) {

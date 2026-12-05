@@ -5,6 +5,13 @@ import { dataVersion, markUpdated } from '../../services/updates'
 import { shopShare } from '../../services/sharing'
 import { latestReplyId, readReplies } from '../../services/inquiry-replies'
 import { appendUnique, batchSize, fetchListPage, groupSize, initialList, ListResult } from '../../services/list-paging'
+import {
+  armTabBackGuard,
+  cleanupTabBackGuard,
+  disarmTabBackGuard,
+  handleBackGuardAfterLeave,
+  handleBackGuardLeave,
+} from '../../services/tab-history'
 
 const refreshInterval = 60_000
 type InquiryCard = ReturnType<typeof presentInquiry> & { newReply: boolean }
@@ -30,6 +37,7 @@ Page({
     serviceSheet: false,
     viewportHeight: 0,
     compact: false,
+    backGuard: false,
   },
   loadedVersion: '',
   settingsVersion: '',
@@ -41,6 +49,7 @@ Page({
   adminTaps: 0,
   adminTapStartedAt: 0,
   onShow() {
+    armTabBackGuard(this, '/pages/mine/mine')
     this.updateLayout()
     const orders = showNewReplies(this.data.orders, this.data.user?.id)
     if (orders.some((order, index) => order.newReply !== this.data.orders[index].newReply)) this.setData({ orders })
@@ -63,11 +72,13 @@ Page({
     if (this.active) this.setData({ refreshing: false })
   },
   onUnload() {
+    cleanupTabBackGuard(this)
     this.active = false
     this.loadSequence++
     this.pendingLoad = null
   },
   onHide() {
+    disarmTabBackGuard(this)
     this.closeService()
     this.adminTaps = 0
   },
@@ -191,6 +202,18 @@ Page({
   },
   closeService() {
     this.setData({ serviceSheet: false })
+  },
+  onBackGuardLeave() {
+    handleBackGuardLeave(this, '/pages/mine/mine', () => {
+      if (this.data.serviceSheet) {
+        this.closeService()
+        return true
+      }
+      return false
+    })
+  },
+  onBackGuardAfterLeave() {
+    handleBackGuardAfterLeave(this, '/pages/mine/mine')
   },
   adminTrigger() {
     if (!usesDevelopmentLogin()) return

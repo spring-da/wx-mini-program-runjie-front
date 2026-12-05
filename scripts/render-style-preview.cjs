@@ -129,6 +129,7 @@ function render(nodes, data, slots = {}) {
       continue
     }
     if (!tag || tag.startsWith('?')) continue
+    if (tag === 'page-container') continue
     const attrs = node[':@'] || {}
     if ('wx:for' in attrs) {
       const list = value(attrs['wx:for'], data) || []
@@ -186,6 +187,7 @@ function render(nodes, data, slots = {}) {
       for (const [k, v] of Object.entries(attrs))
         props[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value(v, data)
       if (tag === 'case-community' && data.communityPreview) Object.assign(props, data.communityPreview)
+      if (tag === 'share-poster' && data.posterPreview) Object.assign(props, data.posterPreview)
       if (tag === 'bottom-sheet' && props.visible) props.rendered = true
       const componentSlots = {},
         slotNodes = {}
@@ -263,6 +265,7 @@ function render(nodes, data, slots = {}) {
   }
   return html
 }
+const previewAtelierUrl = pathToFileURL(path.resolve('scripts/fixtures/hero-atelier-v2.jpg')).href
 const cases = [
   {
     id: 'preview-1',
@@ -270,14 +273,14 @@ const cases = [
     title: '三人沙发 · 奶油米色',
     category: '三人',
     style: '简约素色',
-    images: [{ url: '/assets/hero-atelier-v2.jpg' }],
+    images: [{ url: previewAtelierUrl }],
   },
   {
     id: 'preview-2',
     kind: 'case',
     title: '组合沙发换新',
     category: '组合',
-    images: [{ url: '/assets/hero-atelier-v2.jpg' }],
+    images: [{ url: previewAtelierUrl }],
   },
 ]
 const realRoot = path.resolve('../../mini-program-interface/runjie-sofa-interface')
@@ -376,9 +379,58 @@ const carouselPreview = {
 }
 const variants = [
   ['workbench-lock', 'admin', { development: true }],
-  ['workbench-home', 'admin', { authorized: true, pendingCount: 2 }],
+  ['workbench-home', 'admin', {
+    authorized: true,
+    pendingCount: 2,
+    overview: {
+      pendingOrders: 2,
+      publishedCases: 12,
+      draftCases: 1,
+      publishedFabrics: 8,
+      recentVisitorComments: 3,
+      totalLikes: 38,
+      totalFavorites: 19,
+      topCases: [
+        {
+          id: cases[0].id,
+          title: '米白裙边 · 组合换新',
+          category: '组合',
+          coverUrl: '/assets/hero-cream-v1.jpg',
+          sort: -10,
+          likeCount: 18,
+          favoriteCount: 9,
+          commentCount: 5,
+        },
+        {
+          id: cases[1].id,
+          title: '三人沙发 · 奶油米色',
+          category: '三人',
+          coverUrl: previewAtelierUrl,
+          sort: 10,
+          likeCount: 11,
+          favoriteCount: 6,
+          commentCount: 2,
+        },
+        {
+          id: 'preview-3',
+          title: '灰绿包边 · 转角换新',
+          category: '转角',
+          coverUrl: '/assets/hero-cream-v1.jpg',
+          sort: 20,
+          likeCount: 7,
+          favoriteCount: 4,
+          commentCount: 1,
+        },
+      ],
+    },
+  }],
   ['workbench-content', 'admin', {
-    authorized: true, section: 'case', filteredContents: cases.map((item) => ({ ...item, published: true })),
+    authorized: true,
+    section: 'case',
+    filteredContents: [
+      { ...cases[0], published: true, sort: -10 },
+      { ...cases[1], published: true, sort: 20 },
+    ],
   }],
   ['workbench-fabrics', 'admin', {
     authorized: true, section: 'fabric', filteredContents: fabrics.map((item) => ({ ...item, published: true })),
@@ -396,6 +448,9 @@ const variants = [
         id: 'comment-1',
         caseId: cases[0].id,
         caseTitle: '奶油米色 · 转角沙发裙边换新',
+        userId: 'u_vis_1',
+        userTag: 'U-A6F210',
+        userBlocked: false,
         author: '访客 A6F210',
         merchant: false,
         text: '请问我家的异形转角也能加这种百褶裙边吗？',
@@ -419,6 +474,51 @@ const variants = [
     ],
     hasMore: false,
   }],
+  ['workbench-moderation', 'admin', {
+    authorized: true,
+    section: 'moderation',
+    moderationTab: 'logs',
+    moderationLogs: [
+      {
+        id: 'ml-preview-1',
+        userId: 'u_vis_bad',
+        userTag: 'U-9A2B1C',
+        openid: 'oAbC1234567890xYz',
+        clientIp: '203.0.113.42',
+        scene: 'order_create',
+        sceneLabel: '提交需求',
+        reason: '本地敏感词拦截（含不文明用语）',
+        excerpt: '某人 / 大张庄 / 包含不文明测试文本示例',
+        createdAt: '2026-12-05T06:15:00Z',
+        timeText: '12月5日 14:15',
+        userBlocked: true,
+      },
+      {
+        id: 'ml-preview-2',
+        userId: 'u_vis_2',
+        userTag: 'U-3E8F04',
+        openid: 'oDeF0987654321wUv',
+        clientIp: '198.51.100.17',
+        scene: 'case_comment',
+        sceneLabel: '案例留言',
+        reason: '微信内容安全拦截（标签 20003）',
+        excerpt: '待核实内容示例',
+        createdAt: '2026-12-05T05:40:00Z',
+        timeText: '12月5日 13:40',
+        userBlocked: false,
+      },
+    ],
+    blockedUsers: [
+      {
+        userId: 'u_vis_bad',
+        userTag: 'U-9A2B1C',
+        openid: 'oAbC1234567890xYz',
+        reason: '多次恶意辱骂',
+        blockedAt: '2026-12-05T06:20:00Z',
+        timeText: '12月5日 14:20',
+      },
+    ],
+  }],
   ['workbench-settings', 'settings', { ready: true, section: 'contact', dirty: true }],
   ['workbench-settings-wechat', 'settings', {
     ready: true,
@@ -427,7 +527,7 @@ const variants = [
     notifyConfigured: true,
     notifyResult: '测试提醒已发送，请检查接收端消息。',
     form: {
-      name: '闰姐沙发换衣铺',
+      name: '闰姐的沙发衣橱',
       tagline: '换个沙发套，家里新模样。',
       introduction: '闰姐在家做沙发套，一针一线认真做。',
       phone: '19999999999',
@@ -485,6 +585,70 @@ const variants = [
   ['detail-case-preview', 'detail', { draftPreview: true, compareBefore: true, item: {
     ...cases[0], images: previewPhotos.slice(0, 2), beforeImages: previewPhotos.slice(2, 3),
   } }],
+  ['detail-compare-split', 'detail', {
+    compareMode: 'split',
+    compareSplit: 50,
+    compareBefore: false,
+    posterTags: ['组合', '简约素色'],
+    item: {
+      ...cases[0],
+      title: '米白裙边 · 组合换新',
+      style: '简约素色',
+      description: '按原沙发尺寸手工打版缝制，坐垫套全拆可洗，保留原有抱枕与裙边褶皱比例。',
+      images: previewPhotos.slice(0, 2),
+      beforeImages: [{ id: 'before-1', url: previewAtelierUrl }],
+    },
+    settings: {
+      name: '闰姐的沙发衣橱',
+      tagline: '换个沙发套，家里新模样。',
+      introduction: '闰姐在家做沙发套，一针一线认真做。',
+      phone: '19999999999',
+      wechatId: 'runjie_sofa_88',
+      wechatQr: previewPhotos[0],
+    },
+  }],
+  ['detail-wechat-sheet', 'detail', {
+    compareMode: 'split',
+    compareSplit: 50,
+    compareBefore: false,
+    wechatSheet: true,
+    posterTags: ['组合', '简约素色'],
+    item: {
+      ...cases[0],
+      title: '米白裙边 · 组合换新',
+      style: '简约素色',
+      images: previewPhotos.slice(0, 2),
+      beforeImages: [{ id: 'before-1', url: previewAtelierUrl }],
+    },
+    settings: {
+      name: '闰姐的沙发衣橱',
+      tagline: '换个沙发套，家里新模样。',
+      introduction: '闰姐在家做沙发套，一针一线认真做。',
+      phone: '19999999999',
+      wechatId: 'runjie_sofa_88',
+      wechatQr: previewPhotos[0],
+    },
+  }],
+  ['detail-poster', 'detail', {
+    compareMode: 'split',
+    compareSplit: 50,
+    compareBefore: false,
+    posterOpen: true,
+    posterTags: ['组合', '简约素色'],
+    item: {
+      ...cases[0],
+      title: '米白裙边 · 组合换新',
+      style: '简约素色',
+      images: previewPhotos.slice(0, 2),
+      beforeImages: [{ id: 'before-1', url: previewAtelierUrl }],
+    },
+    posterPreview: {
+      posterPath: '/assets/hero-cream-v1.jpg',
+      generating: false,
+      error: '',
+      qrKind: 'wxacode',
+    },
+  }],
   ['detail-fabric-clay', 'detail', { item: { ...fabricDetail, ...fabrics[2] } }],
   ['inquiry-detail', 'order', {
     order: {
@@ -507,7 +671,14 @@ const variants = [
     'inquiry-reply',
     'admin-order',
     {
-      order: { ...previewOrders[1], followUpLabel: '客户已补资料' },
+      order: {
+        ...previewOrders[1],
+        userId: 'u_vis_1',
+        userTag: 'U-A6F210',
+        submitIp: '203.0.113.42',
+        userBlocked: false,
+        followUpLabel: '客户已补资料',
+      },
       replies: previewOrders[1].replies,
       replyText: '可以的，方便的话电话聊聊。',
       noteText: previewOrders[1].internalNote,
@@ -557,7 +728,7 @@ const variants = [
     sheet: 'service',
     sheetVisible: true,
     settings: {
-      name: '闰姐沙发换衣铺',
+      name: '闰姐的沙发衣橱',
       tagline: '换个沙发套，家里新模样。',
       introduction: '闰姐在家做沙发套，一针一线认真做。',
       phone: '19999999999',
@@ -596,7 +767,7 @@ const variants = [
   ['consult-success-wechat', 'consult', {
     successId: 'preview-order',
     settings: {
-      name: '闰姐沙发换衣铺',
+      name: '闰姐的沙发衣橱',
       tagline: '换个沙发套，家里新模样。',
       introduction: '闰姐在家做沙发套，一针一线认真做。',
       phone: '19999999999',
