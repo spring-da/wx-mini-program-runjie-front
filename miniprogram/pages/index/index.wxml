@@ -1,3 +1,4 @@
+<import src="../../templates/service-sheet.wxml" />
 <view
   class="home {{compact ? 'home-compact' : ''}} {{error ? 'home-load-error' : ''}}"
   style="{{viewportHeight ? 'height: ' + viewportHeight + 'px;' : ''}}"
@@ -65,9 +66,11 @@
           </button>
         </swiper-item>
       </swiper>
-      <text wx:if="{{heroSlides.length > 1}}" class="hero-count">{{heroIndex + 1}} / {{heroSlides.length}}</text>
       <view wx:if="{{heroSlides.length > 1}}" class="hero-dots" aria-hidden="true">
-        <view wx:for="{{heroSlides}}" wx:key="id" class="hero-dot {{index === heroIndex ? 'active' : ''}}" />
+        <text wx:if="{{heroSlides.length > 5}}" class="hero-counter-pill">{{heroIndex + 1}} / {{heroSlides.length}}</text>
+        <block wx:else>
+          <view wx:for="{{heroSlides}}" wx:key="id" class="hero-dot {{index === heroIndex ? 'active' : ''}}" />
+        </block>
       </view>
     </view>
     <view class="home-actions">
@@ -100,9 +103,9 @@
       <image src="/assets/icons/location.svg" class="home-service-icon" aria-hidden="true" />
       <view class="home-service-copy">
         <view class="home-service-area">{{settings.serviceArea || '查看服务范围'}}</view>
-        <view class="home-service-detail">{{settings.measurementService || '上门量尺寸与联系时段'}}</view>
+        <view class="home-service-detail">{{settings.measurementService || ((settings.wechatId || (settings.wechatQr && settings.wechatQr.url)) ? '上门量尺寸 · 点此加闰姐微信' : '上门量尺寸与联系时段')}}</view>
       </view>
-      <text aria-hidden="true">›</text>
+      <image class="home-service-arrow" src="/assets/icons/arrow.svg" aria-hidden="true" />
     </button>
     <view class="home-discover">
       <button
@@ -172,7 +175,7 @@
         </view>
         <text class="home-more-title">关于闰姐</text>
       </button>
-      <button size="mini" open-type="share" hover-class="home-more-pressed">
+      <button size="mini" bindtap="openShareSheet" hover-class="home-more-pressed">
         <view class="home-more-icon" aria-hidden="true"><image src="/assets/icons/share.svg" /></view>
         <text class="home-more-title">分享店铺</text>
       </button>
@@ -181,47 +184,19 @@
 </view>
 <bottom-sheet
   visible="{{sheetVisible}}"
-  title="{{sheet === 'service' ? '服务范围与联系' : '关于闰姐'}}"
-  body-height="{{sheet === 'service' ? ((settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 440 : 350) : 290}}"
+  title="{{sheet === 'service' ? '服务范围与联系' : sheet === 'share' ? '分享店铺给朋友' : '关于闰姐'}}"
+  body-height="{{sheet === 'service' ? ((settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 510 : 340) : sheet === 'share' ? 220 : 290}}"
   bind:close="closeSheet"
 >
   <block wx:if="{{sheet === 'service'}}">
-    <view class="sheet-group">
-      <view class="sheet-label">服务范围</view>
-      <view class="sheet-copy">{{settings.serviceArea || '可以留言告诉闰姐您所在的乡镇。'}}</view>
+    <template is="service-sheet-body" data="{{settings, showPoster: false}}" />
+  </block>
+  <block wx:elif="{{sheet === 'share'}}">
+    <view class="sheet-copy">把店铺直接发给亲友，或生成带联系方式的宣传海报发朋友圈。</view>
+    <view class="share-sheet-actions">
+      <button class="primary" open-type="share" bindtap="closeSheet">转发给微信好友</button>
+      <button class="outline" bindtap="openPoster">生成朋友圈宣传海报</button>
     </view>
-    <view class="sheet-group">
-      <view class="sheet-label">上门量尺寸</view>
-      <view class="sheet-copy">{{settings.measurementService || '请先和闰姐确认是否可以上门。'}}</view>
-    </view>
-    <view class="sheet-group">
-      <view class="sheet-label">联系时段</view>
-      <view class="sheet-copy">{{settings.contactHours || '可以先留言，闰姐看到后会跟进。'}}</view>
-    </view>
-    <view wx:if="{{settings.replyWindow}}" class="sheet-group">
-      <view class="sheet-label">预计回复</view>
-      <view class="sheet-copy">{{settings.replyWindow}}</view>
-    </view>
-    <button wx:if="{{settings.phone}}" class="outline" bindtap="phone">拨打 {{settings.phone}}</button>
-    <view wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}" class="wechat-card">
-      <view class="wechat-card-row">
-        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="wechat-qr-button"
-          bindtap="previewWechatQr" aria-label="点击放大闰姐微信二维码">
-          <image class="wechat-qr-image" src="{{settings.wechatQr.thumbnailUrl || settings.wechatQr.url}}"
-            mode="aspectFit" show-menu-by-longpress="{{true}}" />
-        </button>
-        <view class="wechat-copy-col">
-          <view class="wechat-title">加闰姐微信发沙发照片</view>
-          <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
-          <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按识别二维码或点图放大' : '复制微信号即可添加好友'}}</view>
-        </view>
-      </view>
-      <view class="wechat-actions">
-        <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
-        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="secondary" bindtap="saveWechatQr">保存二维码</button>
-      </view>
-    </view>
-    <button class="outline sheet-poster-btn" bindtap="openPoster">生成店铺宣传海报</button>
   </block>
   <block wx:else>
     <view class="sheet-copy">{{settings.introduction}}</view>
@@ -236,6 +211,8 @@
   subtitle="{{settings.introduction || settings.tagline || '量体打版，全拆可洗，让旧沙发焕然一新'}}"
   tags="{{posterTags}}"
   cover-url="{{(heroSlides[heroIndex] && heroSlides[heroIndex].src) || caseCover || ''}}"
+  images="{{posterImages}}"
+  entrance-path="/pages/index/index"
   shop-name="{{settings.name}}"
   tagline="{{settings.tagline}}"
   phone="{{settings.phone}}"

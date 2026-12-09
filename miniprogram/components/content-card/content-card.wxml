@@ -15,7 +15,7 @@
       />
       <view wx:else class="cover-placeholder">照片暂未显示</view>
       <text wx:if="{{item.kind !== 'fabric' && ((item.beforeImages && item.beforeImages.length) || (item.beforeMediaIds && item.beforeMediaIds.length))}}" class="case-compare-badge">前后对比</text>
-      <text wx:if="{{item.kind === 'fabric' && item.images[0].illustration && failedUrl !== item.images[0].url}}"
+      <text wx:if="{{item.kind === 'fabric' && item.images.length && item.images[0].illustration && failedUrl !== (item.images[0].thumbnailUrl || item.images[0].url)}}"
         class="fabric-image-label">布料示意</text>
     </view>
   </view>
@@ -26,7 +26,6 @@
     </view>
     <view class="card-title-row">
       <view class="heading">{{item.title}}</view>
-      <text wx:if="{{item.kind === 'fabric'}}" class="fabric-arrow" aria-hidden="true">›</text>
     </view>
     <view wx:if="{{item.kind !== 'fabric'}}" class="case-meta">
       <text class="case-category">{{item.category ? item.category + '沙发' : '沙发套定制'}}</text>

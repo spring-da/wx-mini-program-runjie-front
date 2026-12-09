@@ -1,1 +1,6 @@
-{ "navigationBarTitleText": "店铺资料" }
+{
+  "navigationBarTitleText": "店铺资料",
+  "usingComponents": {
+    "bottom-sheet": "/components/bottom-sheet/bottom-sheet"
+  }
+}

@@ -26,7 +26,7 @@
           <view wx:if="{{kind === 'fabric'}}" class="tab-indicator" aria-hidden="true" />
         </button>
       </view>
-      <text class="result-count">{{loading ? '加载中…' : error && !items.length ? '暂未加载' : (hasMore || groupStart ? '已展示 ' : '共 ') + items.length + (kind === 'case' ? ' 份案例' : ' 款布料')}}</text>
+      <text class="result-count">{{loading ? '加载中…' : refreshingSearch ? '搜索中…' : error && !items.length ? '暂未加载' : (hasMore || groupStart ? '已展示 ' : '共 ') + items.length + (kind === 'case' ? ' 份案例' : ' 款布料')}}</text>
     </view>
     <view class="catalog-search-row">
       <view class="catalog-search field-control">
@@ -44,7 +44,7 @@
         aria-label="筛选类型与风格"
       >
         <image class="filter-icon" src="/assets/icons/couch.svg" aria-hidden="true" />
-        <text class="filter-label">{{style !== '全部' ? style : '筛选'}}</text>
+        <text class="filter-label">{{category !== '全部' && style !== '全部' ? style + '·2' : style !== '全部' ? style : category !== '全部' ? '筛选·1' : '筛选'}}</text>
         <view class="filter-chevron" aria-hidden="true"></view>
       </button>
       <button wx:else size="mini" class="filter-trigger" bindtap="openFabricHelp" aria-label="选布小贴士">
@@ -52,19 +52,21 @@
         <text>小贴士</text>
       </button>
     </view>
-    <scroll-view wx:if="{{kind === 'case'}}" class="quick-filters" scroll-x enable-flex show-scrollbar="{{false}}" aria-label="快捷筛选沙发类型">
-      <view class="quick-filter-row">
-        <button
-          wx:for="{{categories}}"
-          wx:key="*this"
-          size="mini"
-          class="quick-chip {{category === item ? 'active' : ''}}"
-          data-category="{{item}}"
-          bindtap="quickCategory"
-          aria-pressed="{{category === item}}"
-        >{{item}}</button>
-      </view>
-    </scroll-view>
+    <view wx:if="{{kind === 'case'}}" class="quick-filters-wrap">
+      <scroll-view class="quick-filters" scroll-x enable-flex show-scrollbar="{{false}}" aria-label="快捷筛选沙发类型">
+        <view class="quick-filter-row">
+          <button
+            wx:for="{{categories}}"
+            wx:key="*this"
+            size="mini"
+            class="quick-chip {{category === item ? 'active' : ''}}"
+            data-category="{{item}}"
+            bindtap="quickCategory"
+            aria-pressed="{{category === item}}"
+          >{{item}}</button>
+        </view>
+      </scroll-view>
+    </view>
   </view>
   <view wx:if="{{error}}" class="error">
     {{error}}

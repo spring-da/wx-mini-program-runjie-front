@@ -2,10 +2,14 @@
   <view wx:if="{{count && (hasMore || groupStart || nextOffset >= batchSize)}}" class="list-tail">
     <text wx:if="{{loadingMore}}" aria-live="polite">正在加载更多…</text>
     <text wx:elif="{{moreError}}" aria-role="alert">{{moreError}}</text>
-    <text wx:elif="{{!hasMore}}">已加载全部</text>
+    <view wx:elif="{{!hasMore}}" class="list-tail-end">
+      <view class="list-tail-line" />
+      <text>已展示全部内容</text>
+      <view class="list-tail-line" />
+    </view>
     <view class="list-tail-actions">
-      <button wx:if="{{groupStart && !loadingMore && !moreError}}" size="mini" class="link" bindtap="previousGroup">上一组</button>
-      <button wx:if="{{hasMore && !loadingMore}}" size="mini" class="link" bindtap="loadMore">{{moreError ? '重试' : nextOffset >= groupStart + groupSize ? '下一组' : '加载更多'}}</button>
+      <button wx:if="{{groupStart && !loadingMore && !moreError}}" size="mini" class="list-tail-btn" bindtap="previousGroup">上一组</button>
+      <button wx:if="{{hasMore && !loadingMore}}" size="mini" class="list-tail-btn" bindtap="loadMore">{{moreError ? '重试' : nextOffset >= groupStart + groupSize ? '下一组' : '加载更多'}}</button>
     </view>
   </view>
 </template>

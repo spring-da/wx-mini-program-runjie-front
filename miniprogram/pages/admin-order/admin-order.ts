@@ -15,6 +15,7 @@ Page({
     noteDirty: false,
     noteError: '',
     notePresets: ['已电话沟通', '约上门量尺', '已选好布料', '待确认尺寸'],
+    replyPresets: ['已收到，稍后电话联系您', '方便的话发张沙发全景照给我看看', '这款布料目前可选，可约时间上门量尺寸'],
     followUpError: '',
     followUpOptions: [
       { id: 'contacted', label: followUpLabels.contacted },
@@ -93,6 +94,21 @@ Page({
     const noteDirty = next !== (this.data.order.internalNote || '').trim()
     this.setData({ noteText: next, noteDirty, noteError: '' })
     this.syncUnsaved(this.data.replyText, noteDirty)
+  },
+  appendReplyPreset(e: WechatMiniprogram.BaseEvent) {
+    if (this.data.busy || !this.data.order) return
+    const preset = String(e.currentTarget.dataset.preset || '').trim()
+    if (!preset) return
+    const current = this.data.replyText.trim()
+    if (current.includes(preset)) return
+    const next = current ? current + '。' + preset : preset
+    if ([...next].length > 500) return
+    this.setData({ replyText: next, replyError: '' })
+    this.syncUnsaved(next, this.data.noteDirty)
+  },
+  openReference() {
+    const id = this.data.order?.referenceId
+    if (id) wx.navigateTo({ url: '/pages/detail/detail?id=' + encodeURIComponent(id) })
   },
   writeReply() {
     wx.pageScrollTo({ selector: '#write-reply', duration: 180, offsetTop: -10 })

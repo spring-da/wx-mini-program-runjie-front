@@ -16,7 +16,7 @@
           </view>
           <text class="manage-pill {{live ? 'is-live' : ''}}">{{live ? '已发布' : '草稿'}}</text>
         </view>
-        <button wx:if="{{form.kind === 'case'}}" class="outline editor-preview" bindtap="previewCase"
+        <button class="outline editor-preview" bindtap="previewCase"
           disabled="{{uploading || busy}}">按顾客视角预览</button>
 
         <view class="manage-block">
@@ -31,9 +31,12 @@
           <block wx:if="{{form.kind === 'case'}}">
             <view class="manage-field">
               <text class="label">沙发类型</text>
-              <picker range="{{categories}}" bindchange="category" disabled="{{busy}}">
-                <view class="picker manage-row"><text>{{form.category}}</text><text aria-hidden="true">›</text></view>
-              </picker>
+              <view class="editor-style-chips">
+                <button wx:for="{{categories}}" wx:key="*this" size="mini"
+                  class="style-preset {{form.category === item ? 'active' : ''}}"
+                  data-category="{{item}}" bindtap="chooseCategoryChip" disabled="{{busy}}"
+                  aria-pressed="{{form.category === item}}">{{item}}</button>
+              </view>
             </view>
             <view class="manage-field {{activeField === 'style' ? 'field-active' : ''}}">
               <text class="label">沙发套风格</text>
@@ -69,6 +72,10 @@
               <button size="mini" class="editor-photo" data-index="0" bindtap="photo" aria-label="预览案例封面">
                 <image class="editor-photo-image" src="{{form.images[0].localPath || form.images[0].thumbnailUrl || form.images[0].url}}" mode="aspectFill" />
               </button>
+              <view class="editor-photo-tools">
+                <button size="mini" class="link editor-remove" data-index="0" bindtap="remove"
+                  disabled="{{uploading || busy}}" aria-label="移除案例封面">移除封面</button>
+              </view>
             </view>
             <button wx:if="{{form.images.length || form.beforeImages.length < 12}}" class="secondary editor-add"
               disabled="{{uploading || busy}}" data-cover="{{true}}" bindtap="photos">{{form.images.length ? '更换封面' : '上传封面'}}</button>
@@ -132,13 +139,19 @@
 
         <view class="manage-block">
           <view class="manage-field {{activeField === 'description' ? 'field-active' : ''}}">
-            <text class="label">{{form.kind === 'case' ? '制作说明' : '布料说明'}}（选填）</text>
+            <view class="manage-row">
+              <text class="label">{{form.kind === 'case' ? '制作说明' : '布料说明'}}（选填）</text>
+              <text class="manage-note">{{form.description.length}} / 1800</text>
+            </view>
             <textarea class="textarea" value="{{form.description}}" data-field="description" bindinput="input"
               maxlength="1800" placeholder="填写客户需要了解的做法或特点" placeholder-class="field-placeholder"
               bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="内容说明" />
           </view>
           <view wx:if="{{form.kind === 'fabric'}}" class="manage-field {{activeField === 'care' ? 'field-active' : ''}}">
-            <text class="label">清洗说明</text>
+            <view class="manage-row">
+              <text class="label">清洗说明</text>
+              <text class="manage-note">{{form.care.length}} / 500</text>
+            </view>
             <textarea class="textarea" value="{{form.care}}" data-field="care" bindinput="input" maxlength="500"
               placeholder="按实物标签填写，例如可机洗或仅可手洗" placeholder-class="field-placeholder"
               bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="清洗说明" />

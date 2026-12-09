@@ -8,6 +8,13 @@
       <block wx:if="{{order}}">
         <view class="eyebrow">我的需求 · {{order.shortId}}</view><view class="title">跟闰姐聊聊沙发换新</view>
         <view class="between section-head"><text class="small muted">{{order.createdText}} 提交</text><text class="badge {{order.hasReply ? 'sage' : ''}}">{{order.replyLabel}}</text></view>
+        <view wx:if="{{order.replies.length}}" class="section">
+          <view class="subtitle">闰姐的回复</view>
+          <view wx:for="{{order.replies}}" wx:key="id" class="reply-card">
+            <view class="reply-meta"><text class="reply-author">闰姐</text><text class="small muted">{{item.timeText}}</text></view>
+            <view class="preline">{{item.text}}</view>
+          </view>
+        </view>
         <view class="card section stack">
           <view class="subtitle">我留下的需求</view>
           <view class="inquiry-facts">
@@ -25,7 +32,8 @@
             </view>
             <view wx:if="{{order.referenceTitle}}" class="inquiry-fact">
               <text class="inquiry-fact-label">参考款式</text>
-              <text class="inquiry-fact-value">{{order.referenceTitle}}</text>
+              <button wx:if="{{order.referenceId}}" size="mini" class="link inquiry-reference-link" bindtap="openReference">{{order.referenceTitle}} ›</button>
+              <text wx:else class="inquiry-fact-value">{{order.referenceTitle}}</text>
             </view>
           </view>
           <view wx:if="{{order.location}}" class="inquiry-map">
@@ -47,6 +55,11 @@
           <view class="label">所在村镇</view>
           <input class="input" type="text" value="{{editVillage}}" bindinput="editVillageInput"
             maxlength="100" cursor-spacing="20" disabled="{{saving}}" placeholder="可手填或在下方选位置" aria-label="所在村镇" />
+          <view class="label">需求说明</view>
+          <textarea class="textarea" value="{{editNeeds}}" bindinput="editNeedsInput"
+            maxlength="1000" disabled="{{saving}}" placeholder="补充颜色、尺寸、做法或想沟通的问题…"
+            placeholder-class="field-placeholder" aria-label="需求说明" />
+          <view class="textarea-counter">{{editNeeds.length}} / 1000</view>
           <view class="inquiry-map">
             <view class="inquiry-map-copy">
               <view>{{editLocation ? editLocation.name || '已选位置' : '地图位置 · 选填'}}</view>
@@ -78,18 +91,51 @@
             <button class="primary" bindtap="saveEdit" disabled="{{saving || uploading || choosingLocation || !editDirty}}" loading="{{saving}}">保存资料</button>
           </view>
         </view>
-        <view class="section"><view class="subtitle">闰姐的回复</view>
-          <view wx:if="{{!order.replies.length}}" class="note">闰姐还没有文字回复，可以稍后再来看看。</view>
-          <view wx:for="{{order.replies}}" wx:key="id" class="reply-card">
-            <view class="reply-meta"><text class="reply-author">闰姐</text><text class="small muted">{{item.timeText}}</text></view>
-            <view class="preline">{{item.text}}</view>
-          </view>
+        <view wx:if="{{!order.replies.length}}" class="section"><view class="subtitle">闰姐的回复</view>
+          <view class="note">闰姐还没有文字回复，可以稍后再来看看。</view>
         </view>
         <view wx:if="{{!editing}}" class="section small muted inquiry-refresh-note">回到顶部下拉，即可查看最新回复。</view>
       </block>
     </view>
   </scroll-view>
-  <view wx:if="{{order && settings.phone && !editing}}" class="fixed-action">
-    <button class="primary" bindtap="phone">电话联系闰姐</button>
+  <view wx:if="{{order && !editing && (settings.phone || settings.wechatId || (settings.wechatQr && settings.wechatQr.url))}}" class="fixed-action">
+    <button wx:if="{{settings.phone}}" class="primary" bindtap="phone">电话联系闰姐</button>
+    <button wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}"
+      class="{{settings.phone ? 'secondary' : 'primary'}}" bindtap="openWechat">加闰姐微信</button>
   </view>
+  <bottom-sheet
+    wx:if="{{order && !editing}}"
+    visible="{{wechatSheet}}"
+    title="加闰姐微信联系"
+    body-height="{{settings.wechatQr && settings.wechatQr.url ? 360 : 190}}"
+    bind:close="closeWechat"
+  >
+    <view class="wechat-card">
+      <block wx:if="{{settings.wechatQr && settings.wechatQr.url}}">
+        <view class="wechat-card-hero">
+          <view class="wechat-qr-hero-frame" bindtap="previewWechatQr" role="button" aria-label="长按识别闰姐微信二维码，点击可全屏放大">
+            <image class="wechat-qr-image" src="{{settings.wechatQr.previewUrl || settings.wechatQr.url}}"
+              mode="aspectFit" show-menu-by-longpress="{{true}}" />
+          </view>
+          <view class="wechat-hero-tip">长按上方二维码 → 点「识别图中二维码」直接添加</view>
+          <view wx:if="{{settings.wechatId}}" class="wechat-hero-handle">微信号：{{settings.wechatId}}</view>
+        </view>
+        <view class="wechat-actions">
+          <button size="mini" class="secondary" bindtap="previewWechatQr">全屏放大识别</button>
+          <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
+          <button wx:else size="mini" class="outline" bindtap="saveWechatQr">保存二维码</button>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="wechat-copy-col">
+          <view class="wechat-title">发照片或细节给闰姐</view>
+          <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
+          <view class="wechat-hint">复制微信号后，在微信顶部搜索即可直接添加好友</view>
+        </view>
+        <view class="wechat-actions">
+          <button wx:if="{{settings.wechatId}}" size="mini" class="primary" bindtap="copyWechat">复制微信号去添加</button>
+        </view>
+      </block>
+    </view>
+  </bottom-sheet>
 </view>

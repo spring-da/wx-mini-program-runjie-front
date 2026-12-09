@@ -33,7 +33,7 @@ page {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 10px;
   padding: 2px 0 8px;
   box-sizing: border-box;
 }
@@ -53,12 +53,12 @@ page {
 }
 .consult-tip {
   flex: 0 0 auto;
-  padding: 9px 12px;
+  padding: 8px 11px;
   border-radius: 10px;
   background: rgba(238, 240, 231, 0.85);
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 .contact-fields {
   display: flex;
@@ -72,22 +72,22 @@ page {
 }
 .consult-roomy .contact-grid {
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 11px;
 }
 .consult-page.consult-roomy {
-  --consult-field-height: 50px;
+  --consult-field-height: 46px;
 }
 .consult-roomy .consult-panel {
-  padding: 16px;
+  padding: 13px 14px;
 }
 .consult-roomy .contact-fields {
-  gap: 12px;
+  gap: 9px;
 }
 .consult-roomy .contact-field {
-  gap: 7px;
+  gap: 5px;
 }
 .consult-roomy .location-heading {
-  margin-bottom: 11px;
+  margin-bottom: 8px;
 }
 .booking-message {
   flex: 0 0 auto;
@@ -362,6 +362,101 @@ page {
 .reference-row button.link {
   font-size: 12px;
   min-width: 44px !important;
+}
+.reference-row-fabric {
+  background: #f3ece1;
+}
+.reference-row-fabric > text {
+  color: var(--brand);
+}
+.draft-restored-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #f4eee3;
+  border: 1px solid var(--line);
+}
+.draft-restored-text {
+  font-size: 12px;
+  color: var(--muted);
+}
+.draft-restored-bar button.draft-reset-btn {
+  min-height: 44px;
+  min-width: 64px !important;
+  font-size: 12px;
+  color: var(--brand);
+}
+.photo-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f5efe4;
+}
+.photo-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.photo-guide-num {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--sage);
+  color: #fffaf2;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  margin-top: 1px;
+}
+.photo-guide-note {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.sofa-type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.sofa-type-chips button.sofa-type-chip {
+  width: auto !important;
+  min-width: 64px !important;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 42px;
+}
+.sofa-type-chips button.sofa-type-chip.selected {
+  border-color: var(--brand);
+  background: #faf0e8;
+  color: var(--brand);
+  font-weight: 600;
+}
+.textarea-counter {
+  margin-top: 4px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .consult-content .error {
   margin: 0;

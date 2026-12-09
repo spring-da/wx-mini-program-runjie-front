@@ -13,11 +13,7 @@
         <text class="manage-pill {{order.hasReply ? 'is-live' : ''}}">{{order.replyLabel}}</text>
       </view>
       <view class="manage-note">{{order.createdText}} · {{order.shortId}}</view>
-      <view wx:if="{{order.userTag || order.submitIp || order.userBlocked}}" class="order-trace-row">
-        <text wx:if="{{order.userTag}}" class="trace-chip">访客 {{order.userTag}}</text>
-        <text wx:if="{{order.submitIp}}" class="trace-chip">IP {{order.submitIp}}</text>
-        <text wx:if="{{order.userBlocked}}" class="trace-chip trace-blocked">已限制提交</text>
-      </view>
+      <view wx:if="{{order.userBlocked}}" class="blocked-banner">该访客已被限制提交</view>
       <view class="reply-contact">
         <image src="/assets/icons/phone.svg" class="contact-icon" aria-hidden="true" />
         <text>{{order.phone}}</text>
@@ -35,15 +31,48 @@
         <button class="outline" bindtap="phone">拨打电话</button>
         <button class="secondary" bindtap="writeReply">写文字回复</button>
       </view>
-      <view wx:if="{{order.userId}}" class="order-risk-actions">
-        <button size="mini" class="link risk-action-btn" bindtap="copyEvidence" disabled="{{!!busy}}">
-          {{busy === 'evidence' ? '整理中…' : '复制取证摘要'}}
-        </button>
-        <button size="mini" class="link risk-action-btn {{order.userBlocked ? 'is-unblock' : 'is-block'}}"
-          bindtap="toggleBlockUser" disabled="{{!!busy}}">
-          {{busy === 'block' ? '处理中…' : order.userBlocked ? '解除提交限制' : '限制该访客'}}
+    </view>
+
+    <view class="manage-block">
+      <view class="manage-heading">客户需求</view>
+      <view wx:if="{{order.sofaType && order.sofaType !== '不清楚'}}" class="manage-note">沙发类型 · {{order.sofaType}}</view>
+      <button wx:if="{{order.referenceTitle && order.referenceId}}" size="mini" class="link admin-reference-link" bindtap="openReference">
+        参考款式 · {{order.referenceTitle}} ›
+      </button>
+      <view wx:elif="{{order.referenceTitle}}" class="manage-note">参考 · {{order.referenceTitle}}</view>
+      <view class="preline reply-message">{{order.needs || '客户想咨询沙发换新，可电话了解具体需求。'}}</view>
+      <view wx:if="{{order.images.length}}" class="reply-photos">
+        <button wx:for="{{order.images}}" wx:key="id" size="mini" class="reply-photo" data-index="{{index}}"
+          bindtap="photo" aria-label="查看客户第 {{index + 1}} 张照片">
+          <image class="reply-photo-image" src="{{item.previewPath}}" mode="aspectFill" lazy-load />
         </button>
       </view>
+    </view>
+
+    <view id="write-reply" class="manage-block">
+      <view class="manage-row">
+        <text class="manage-heading">回复客户</text>
+        <text class="manage-note">{{replyText.length}} / 500</text>
+      </view>
+      <view wx:if="{{replies.length}}" class="reply-history-inline">
+        <view class="manage-note reply-history-title">历史回复 · {{replies.length}} 条</view>
+        <view wx:for="{{replies}}" wx:key="id" class="reply-entry">
+          <view class="manage-note">{{item.timeText}}</view>
+          <view class="preline">{{item.text}}</view>
+        </view>
+      </view>
+      <view class="note-presets">
+        <button wx:for="{{replyPresets}}" wx:key="*this" size="mini" class="note-preset"
+          data-preset="{{item}}" bindtap="appendReplyPreset" disabled="{{busy}}">+ {{item}}</button>
+      </view>
+      <view class="manage-field">
+        <textarea class="textarea reply-input" value="{{replyText}}" bindinput="replyInput" maxlength="500"
+          placeholder="告诉客户下一步怎么联系或补充哪些信息" placeholder-class="field-placeholder"
+          disabled="{{busy}}" aria-label="回复内容" />
+      </view>
+      <view wx:if="{{replyError}}" class="manage-error reply-error" aria-role="alert">{{replyError}}</view>
+      <view class="manage-note reply-visibility">发送后，客户可在「我的咨询」查看。</view>
+      <button class="primary" disabled="{{busy || !replyText}}" loading="{{busy === 'reply'}}" bindtap="sendReply">发送回复</button>
     </view>
 
     <view class="manage-block">
@@ -66,19 +95,6 @@
     </view>
 
     <view class="manage-block">
-      <view class="manage-heading">客户需求</view>
-      <view wx:if="{{order.sofaType && order.sofaType !== '不清楚'}}" class="manage-note">沙发类型 · {{order.sofaType}}</view>
-      <view wx:if="{{order.referenceTitle}}" class="manage-note">参考 · {{order.referenceTitle}}</view>
-      <view class="preline reply-message">{{order.needs || '客户想咨询沙发换新，可电话了解具体需求。'}}</view>
-      <view wx:if="{{order.images.length}}" class="reply-photos">
-        <button wx:for="{{order.images}}" wx:key="id" size="mini" class="reply-photo" data-index="{{index}}"
-          bindtap="photo" aria-label="查看客户第 {{index + 1}} 张照片">
-          <image class="reply-photo-image" src="{{item.previewPath}}" mode="aspectFill" lazy-load />
-        </button>
-      </view>
-    </view>
-
-    <view class="manage-block">
       <view class="manage-row">
         <text class="manage-heading">店主私密备注</text>
         <text class="manage-note">{{noteText.length}} / 1000</text>
@@ -97,26 +113,21 @@
       <button class="secondary" disabled="{{busy || !noteDirty}}" loading="{{busy === 'note'}}" bindtap="saveNote">保存备注</button>
     </view>
 
-    <view id="write-reply" class="manage-block">
-      <view class="manage-row">
-        <text class="manage-heading">回复客户</text>
-        <text class="manage-note">{{replyText.length}} / 500</text>
+    <view wx:if="{{order.userId || order.userTag || order.submitIp || order.userBlocked}}" class="manage-block risk-block">
+      <view class="manage-heading">访客留痕与风控</view>
+      <view wx:if="{{order.userTag || order.submitIp || order.userBlocked}}" class="order-trace-row">
+        <text wx:if="{{order.userTag}}" class="trace-chip">访客 {{order.userTag}}</text>
+        <text wx:if="{{order.submitIp}}" class="trace-chip">IP {{order.submitIp}}</text>
+        <text wx:if="{{order.userBlocked}}" class="trace-chip trace-blocked">已限制提交</text>
       </view>
-      <view class="manage-field">
-        <textarea class="textarea reply-input" value="{{replyText}}" bindinput="replyInput" maxlength="500"
-          placeholder="告诉客户下一步怎么联系或补充哪些信息" placeholder-class="field-placeholder"
-          disabled="{{busy}}" aria-label="回复内容" />
-      </view>
-      <view wx:if="{{replyError}}" class="manage-error reply-error" aria-role="alert">{{replyError}}</view>
-      <view class="manage-note reply-visibility">发送后，客户可在「我的咨询」查看。</view>
-      <button class="primary" disabled="{{busy || !replyText}}" loading="{{busy === 'reply'}}" bindtap="sendReply">发送回复</button>
-    </view>
-
-    <view wx:if="{{replies.length}}" class="manage-block reply-history">
-      <view class="manage-heading">回复记录 <text class="manage-note">· {{replies.length}} 条</text></view>
-      <view wx:for="{{replies}}" wx:key="id" class="reply-entry">
-        <view class="manage-note">{{item.timeText}}</view>
-        <view class="preline">{{item.text}}</view>
+      <view wx:if="{{order.userId}}" class="order-risk-actions">
+        <button size="mini" class="link risk-action-btn" bindtap="copyEvidence" disabled="{{!!busy}}">
+          {{busy === 'evidence' ? '整理中…' : '复制取证摘要'}}
+        </button>
+        <button size="mini" class="link risk-action-btn {{order.userBlocked ? 'is-unblock' : 'is-block'}}"
+          bindtap="toggleBlockUser" disabled="{{!!busy}}">
+          {{busy === 'block' ? '处理中…' : order.userBlocked ? '解除提交限制' : '限制该访客'}}
+        </button>
       </view>
     </view>
   </block>

@@ -31,13 +31,21 @@
   box-sizing: border-box;
   animation: sheet-in 280ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
+.sheet-grabber {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 999px;
+  background: #dfd6c7;
+}
 .sheet-heading {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4rpx 24rpx 4rpx 32rpx;
-  min-height: 52px;
+  padding: 2rpx 24rpx 4rpx 32rpx;
+  min-height: 46px;
 }
 .sheet-title {
   font-size: 17px;
@@ -69,6 +77,7 @@
   display: block;
   flex: 0 1 auto;
   min-height: 0;
+  overflow-y: auto;
   box-sizing: border-box;
 }
 .sheet-content {

@@ -20,6 +20,8 @@ Page({
     wechatSheet: false,
     posterOpen: false,
     posterTags: [] as string[],
+    posterImages: [] as string[],
+    standaloneEntry: false,
   },
   id: '',
   pendingLoad: null as Promise<void> | null,
@@ -27,12 +29,17 @@ Page({
   compareRect: null as { left: number; width: number } | null,
   onLoad(q: Record<string, string | undefined>) {
     wx.hideShareMenu?.({ menus: ['shareAppMessage', 'shareTimeline'] })
+    const standaloneEntry = typeof getCurrentPages === 'function' && getCurrentPages().length === 1
+    if (standaloneEntry !== this.data.standaloneEntry) this.setData({ standaloneEntry })
     if (q.preview === '1') {
-      this.setData({ draftPreview: true, loading: false, unavailable: true, error: '请从案例编辑页打开预览' })
+      this.setData({ draftPreview: true, loading: false, unavailable: true, error: '请从编辑页打开预览' })
       this.getOpenerEventChannel?.()?.once('casePreview', (item: Content) => {
-        if (this.active && item.kind === 'case') this.setData({ item, unavailable: false, error: '' })
+        if (this.active && (item.kind === 'case' || item.kind === 'fabric')) {
+          this.setData({ item, unavailable: false, error: '' })
+          wx.setNavigationBarTitle({ title: item.kind === 'case' ? '案例发布预览' : '布料发布预览' })
+        }
       })
-      wx.setNavigationBarTitle({ title: '案例发布预览' })
+      wx.setNavigationBarTitle({ title: '发布预览' })
       return
     }
     let id = q.id || ''
@@ -44,6 +51,8 @@ Page({
     this.load()
   },
   onShow() {
+    const standaloneEntry = typeof getCurrentPages === 'function' && getCurrentPages().length === 1
+    if (standaloneEntry !== this.data.standaloneEntry) this.setData({ standaloneEntry })
     const item = this.data.item
     if (!this.data.draftPreview && item && imageLinksNeedRefresh([...item.images, ...item.beforeImages].map((x) => x.url)))
       return this.load()
@@ -78,12 +87,16 @@ Page({
           ? [item.category || '沙发套定制', item.style]
           : [item.fabricCode, item.available ? '可咨询' : '暂不可选']
         ).filter((tag): tag is string => Boolean(tag))
+        const posterImages = (item.images.length ? item.images : item.beforeImages)
+          .map((image) => image.localPath || image.thumbnailUrl || image.url)
+          .filter(Boolean)
         this.setData({
           item,
           compareBefore,
           compareMode: compareBefore ? 'before' : hasSplit && compareMode === 'split' ? 'split' : 'after',
           photoIndex,
           posterTags,
+          posterImages,
           failedImages: {},
         })
         if (settings.status === 'fulfilled') this.setData({ settings: settings.value })
@@ -202,7 +215,10 @@ Page({
     this.setData({ posterOpen: false })
   },
   onHide() {
-    if (this.data.posterOpen) this.setData({ posterOpen: false })
+    if (this.data.posterOpen || this.data.wechatSheet) this.setData({ posterOpen: false, wechatSheet: false })
+  },
+  goHome() {
+    wx.switchTab({ url: '/pages/index/index' })
   },
   catalog() {
     wx.switchTab({ url: '/pages/catalog/catalog' })
@@ -210,6 +226,7 @@ Page({
   consult() {
     if (!this.data.draftPreview && this.data.item) {
       wx.setStorageSync('rj_reference', { id: this.data.item.id, title: this.data.item.title })
+      wx.setStorageSync('rj_reference_kind', this.data.item.kind)
       wx.switchTab({ url: '/pages/consult/consult' })
     }
   },

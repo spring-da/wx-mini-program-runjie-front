@@ -5,6 +5,7 @@
 >
   <view class="sheet-mask" bindtap="close" aria-label="关闭弹层"></view>
   <view class="sheet-panel" role="dialog" aria-modal="true" aria-label="{{title}}">
+    <view class="sheet-grabber" aria-hidden="true"></view>
     <view class="sheet-heading">
       <text class="sheet-title">{{title}}</text>
       <button size="mini" class="sheet-close" bindtap="close" aria-label="关闭">×</button>
@@ -12,7 +13,7 @@
     <scroll-view
       scroll-y
       class="sheet-scroll"
-      style="height: {{bodyHeight}}px;"
+      style="max-height: min({{bodyHeight}}px, calc(100vh - 260px));"
       enhanced
       show-scrollbar="{{false}}"
     >

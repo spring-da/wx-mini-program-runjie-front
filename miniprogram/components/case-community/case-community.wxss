@@ -8,45 +8,70 @@
 }
 .reaction-bar {
   display: flex;
-  gap: 10px;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: 0;
+}
+.reaction-bar.reaction-bar-compact {
+  gap: 6px;
 }
 .reaction-bar .reaction {
   box-sizing: border-box;
   flex: 1 1 0;
   width: 0 !important;
+  min-width: 44px !important;
   min-height: 44px;
   margin: 0 !important;
   padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  border: 1px solid rgba(218, 207, 191, 0.8);
+  border-radius: 10px;
   color: var(--ink);
   background: var(--surface);
-  box-shadow: 0 1px 4px rgba(48, 55, 45, 0.04);
+  box-shadow: none;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4 !important;
+  white-space: nowrap;
+}
+.reaction-bar.reaction-bar-compact .reaction {
+  padding: 0 4px;
+  font-size: 12px;
 }
 .reaction-label {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 44px;
+  white-space: nowrap;
+}
+.reaction-bar.reaction-bar-compact .reaction-label {
+  gap: 4px;
 }
 .reaction-icon {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   flex: none;
+}
+.reaction-bar.reaction-bar-compact .reaction-icon {
+  width: 15px;
+  height: 15px;
 }
 .reaction-count {
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: 11px;
 }
 .reaction-bar .reaction.selected {
   color: var(--brand);
   border-color: rgba(166, 76, 44, 0.35);
   background: #faf0e8;
+}
+.reaction-bar .reaction.reaction-tool {
+  background: #f5efe4;
+}
+.reaction-bar .reaction.reaction-wechat {
+  background: #eaf0e4;
+  border-color: #d3decb;
+  color: var(--sage);
 }
 .comment-heading,
 .comment-title,
@@ -154,6 +179,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+  margin: -4px 0 2px;
 }
 .comment-pages {
   justify-content: center;

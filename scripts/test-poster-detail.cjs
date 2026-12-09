@@ -19,8 +19,12 @@ const savedAlbum = []
 const clipboard = []
 const previews = []
 const toasts = []
+const shareMenuCalls = []
 let responders = []
 let wxacodeFails = false
+let failUrls = new Set()
+let shareMenuMode = 'success'
+let lastCanvas = null
 
 global.Page = (value) => {
   pageDefinition = value
@@ -31,9 +35,13 @@ global.Component = (value) => {
 }
 
 function createMockCanvas() {
-  return {
+  const drawCalls = []
+  const textCalls = []
+  const canvas = {
     width: 0,
     height: 0,
+    drawCalls,
+    textCalls,
     getContext: () => ({
       setTransform() {},
       fillRect() {},
@@ -48,20 +56,26 @@ function createMockCanvas() {
       save() {},
       restore() {},
       setLineDash() {},
-      fillText() {},
-      drawImage() {},
+      fillText(text) {
+        textCalls.push(String(text || ''))
+      },
+      drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) {
+        drawCalls.push({ src: img.__src || '', dx, dy, dw, dh })
+      },
       measureText: (text) => ({ width: String(text || '').length * 7 }),
     }),
     createImage() {
-      const img = { width: 800, height: 600, onload: null, onerror: null }
+      const img = { width: 800, height: 600, onload: null, onerror: null, __src: '' }
       Object.defineProperty(img, 'src', {
         set(val) {
+          img.__src = val
           queueMicrotask(() => (val ? img.onload?.() : img.onerror?.()))
         },
       })
       return img
     },
   }
+  return canvas
 }
 
 function createSelectorQuery() {
@@ -80,7 +94,8 @@ function createSelectorQuery() {
     },
     exec: (cb) => {
       if (selector === '#poster-canvas') {
-        cb?.([{ node: createMockCanvas(), width: 375, height: 530 }])
+        lastCanvas = createMockCanvas()
+        cb?.([{ node: lastCanvas, width: 375, height: 530 }])
         return
       }
       const rect = selector === '.compare-stage' ? { left: 20, width: 200 } : { left: 0, width: 180 }
@@ -111,6 +126,14 @@ global.wx = {
     options.success?.()
   },
   previewImage: (options) => previews.push(options),
+  showShareImageMenu: (options) => {
+    shareMenuCalls.push(options)
+    queueMicrotask(() => {
+      if (shareMenuMode === 'cancel') options.fail?.({ errMsg: 'showShareImageMenu:fail cancel' })
+      else if (shareMenuMode === 'error') options.fail?.({ errMsg: 'showShareImageMenu:fail not supported' })
+      else options.success?.()
+    })
+  },
   requirePrivacyAuthorize: (options) => options.success?.(),
   saveImageToPhotosAlbum: (options) => {
     savedAlbum.push(options.filePath)
@@ -122,7 +145,7 @@ global.wx = {
   downloadFile: (options) => {
     downloads.push(options.url)
     queueMicrotask(() => {
-      if (wxacodeFails && options.url.includes('/wxacode')) {
+      if ((wxacodeFails && options.url.includes('/wxacode')) || failUrls.has(options.url)) {
         options.success?.({ statusCode: 500, tempFilePath: '' })
         return
       }
@@ -213,6 +236,16 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
         url: 'https://poster.test/api/media/after1/file',
         thumbnailUrl: 'https://poster.test/api/media/after1/file?variant=thumb',
       },
+      {
+        id: 'img_after_2',
+        url: 'https://poster.test/api/media/after2/file',
+        thumbnailUrl: 'https://poster.test/api/media/after2/file?variant=thumb',
+      },
+      {
+        id: 'img_after_3',
+        url: 'https://poster.test/api/media/after3/file',
+        thumbnailUrl: 'https://poster.test/api/media/after3/file?variant=thumb',
+      },
     ],
     beforeImages: [
       {
@@ -250,6 +283,11 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   assert.equal(detail.data.compareBefore, false)
   assert.equal(detail.data.compareSplit, 50)
   assert.deepEqual(detail.data.posterTags, ['组合', '简约素色'])
+  assert.deepEqual(detail.data.posterImages, [
+    'https://poster.test/api/media/after1/file?variant=thumb',
+    'https://poster.test/api/media/after2/file?variant=thumb',
+    'https://poster.test/api/media/after3/file?variant=thumb',
+  ])
 
   detail.showComparison({ currentTarget: { dataset: { group: 'before' } } })
   assert.equal(detail.data.compareBefore, true)
@@ -299,23 +337,167 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   const indexPage = mountPage('../miniprogram/pages/index/index.ts')
   indexPage.setData({
     settings: shopSettings,
-    heroSlides: [{ id: 's1', src: 'https://poster.test/api/media/hero-slide/file', alt: '实拍', kind: 'case' }],
-    heroIndex: 0,
+    heroSlides: [
+      { id: 's0', src: 'https://poster.test/api/media/hero-slide-0/file', alt: '实拍0', kind: 'case' },
+      { id: 's1', src: 'https://poster.test/api/media/hero-slide/file', alt: '实拍', kind: 'case' },
+      { id: 's2', src: 'https://poster.test/api/media/hero-slide-2/file', alt: '实拍2', kind: 'case' },
+    ],
+    heroIndex: 1,
   })
   indexPage.service()
   assert.equal(indexPage.data.sheetVisible, true)
   indexPage.openPoster()
   assert.equal(indexPage.data.sheetVisible, false)
   assert.equal(indexPage.data.posterOpen, true)
+  assert.deepEqual(indexPage.data.posterImages, [
+    'https://poster.test/api/media/hero-slide/file',
+    'https://poster.test/api/media/hero-slide-0/file',
+    'https://poster.test/api/media/hero-slide-2/file',
+  ])
   assert.equal(indexPage.onShareAppMessage().imageUrl, 'https://poster.test/api/media/hero-slide/file')
   assert.equal(indexPage.onShareTimeline().imageUrl, 'https://poster.test/api/media/hero-slide/file')
   indexPage.onHide()
   assert.equal(indexPage.data.posterOpen, false)
   assert.equal(indexPage.data.sheetVisible, false)
 
-  // 4. share-poster component: official wxacode -> wechatQrUrl fallback -> typographic seal fallback
+  // 4. share-poster editorial layouts: calm default single -> Before/After pair -> 3-photo collage -> cover picker -> reset
   wxacodeFails = false
-  const { inst: poster1, lifetimes: life1 } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
+  failUrls = new Set()
+
+  // 4a. Default 'single' layout on multi-photo Before/After case (1 before + 6 after)
+  const dlBeforeSingle = downloads.length
+  const { inst: posterMany, lifetimes: lifeMany } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
+    visible: true,
+    mode: 'case',
+    caseId: 'c_many',
+    title: '奶油风七图案例',
+    subtitle: '手工量体打版，全拆可洗',
+    beforeUrl: 'https://poster.test/api/media/before-many/file',
+    images: [
+      'https://poster.test/api/media/m1/file',
+      'https://poster.test/api/media/m2/file',
+      'https://poster.test/api/media/m3/file',
+      'https://poster.test/api/media/m4/file',
+      'https://poster.test/api/media/m5/file',
+      'https://poster.test/api/media/m6/file',
+    ],
+  })
+  await posterMany.generate(true)
+  await flush()
+  const singleDownloads = downloads.slice(dlBeforeSingle).filter((u) => !u.includes('/wxacode'))
+  assert.equal(posterMany.data.layoutStyle, 'single')
+  assert.equal(posterMany.data.canCollage, true)
+  assert.equal(posterMany.data.hasBefore, true)
+  assert.equal(posterMany.data.coverChoices.length, 6)
+  assert.equal(singleDownloads.length, 1, 'Default single layout downloads only 1 photo')
+  assert.equal(lastCanvas.height, 544 * 2)
+  assert.equal(lastCanvas.drawCalls.length, 2)
+  assert.ok(lastCanvas.textCalls.includes('共 7 张实拍'))
+  assert.ok(!lastCanvas.textCalls.includes('换套前'))
+
+  // 4b. Toggle to Before/After collage -> strictly 2 photos + 1 QR, generous vertical gap
+  const dlBeforePair = downloads.length
+  posterMany.switchLayout({ currentTarget: { dataset: { style: 'collage' } } })
+  await flush()
+  assert.equal(posterMany.data.generating, false)
+  assert.equal(posterMany.data.layoutStyle, 'collage')
+  const pairDownloads = downloads.slice(dlBeforePair).filter((u) => !u.includes('/wxacode'))
+  assert.equal(pairDownloads.length, 2)
+  assert.equal(lastCanvas.height, 598 * 2)
+  assert.equal(lastCanvas.drawCalls.length, 3)
+  assert.ok(lastCanvas.drawCalls[1].dy >= lastCanvas.drawCalls[0].dy + lastCanvas.drawCalls[0].dh + 8)
+  assert.ok(lastCanvas.textCalls.includes('换套后'))
+  assert.ok(lastCanvas.textCalls.includes('换套前'))
+  assert.ok(lastCanvas.textCalls.includes('共 7 张实拍'))
+
+  // Select cover index 1 while in collage mode switches hero cleanly
+  posterMany.selectCover({ currentTarget: { dataset: { index: 1 } } })
+  await flush()
+  assert.equal(posterMany.data.selectedCoverIndex, 1)
+  assert.equal(lastCanvas.height, 598 * 2)
+  assert.equal(lastCanvas.drawCalls.length, 3)
+
+  // Changing item props resets layoutStyle to 'single' and selectedCoverIndex to 0
+  posterMany.setData({
+    caseId: 'c_other',
+    beforeUrl: '',
+    coverUrl: 'https://poster.test/api/media/other1/file',
+    images: ['https://poster.test/api/media/other1/file'],
+  })
+  await posterMany.generate(false)
+  await flush()
+  assert.equal(posterMany.data.layoutStyle, 'single')
+  assert.equal(posterMany.data.selectedCoverIndex, 0)
+  assert.equal(posterMany.data.canCollage, false)
+  assert.equal(lastCanvas.height, 544 * 2)
+  assert.equal(lastCanvas.drawCalls.length, 2)
+  lifeMany.detached?.call(posterMany)
+
+  // 4c. Collage without beforeUrl (5 after photos) -> strictly max 3 photos (1 hero + 2 side-by-side tiles) + '+2 张'
+  const dlBeforeTrio = downloads.length
+  const { inst: posterTrio, lifetimes: lifeTrio } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
+    visible: true,
+    mode: 'case',
+    caseId: 'c_trio5',
+    title: '五图无旧照精选拼图',
+    images: [
+      'https://poster.test/api/media/a1/file',
+      'https://poster.test/api/media/a2/file',
+      'https://poster.test/api/media/a3/file',
+      'https://poster.test/api/media/a4/file',
+      'https://poster.test/api/media/a5/file',
+    ],
+  })
+  await posterTrio.generate(true)
+  await flush()
+  assert.equal(posterTrio.data.hasBefore, false)
+  assert.equal(posterTrio.data.canCollage, true)
+  assert.equal(lastCanvas.height, 544 * 2)
+
+  posterTrio.switchLayout({ currentTarget: { dataset: { style: 'collage' } } })
+  await flush()
+  const trioDownloads = downloads.slice(dlBeforeTrio + 1).filter((u) => !u.includes('/wxacode'))
+  assert.equal(trioDownloads.length, 3)
+  assert.equal(lastCanvas.height, 598 * 2)
+  assert.equal(lastCanvas.drawCalls.length, 4)
+  assert.equal(lastCanvas.drawCalls[1].dy, lastCanvas.drawCalls[2].dy)
+  assert.ok(lastCanvas.drawCalls[2].dx >= lastCanvas.drawCalls[1].dx + lastCanvas.drawCalls[1].dw + 6)
+  assert.ok(lastCanvas.textCalls.includes('+2 张'))
+
+  // Selecting cover index 1 while in 3-photo collage redraws with chosen cover and no duplicate in strip
+  posterTrio.selectCover({ currentTarget: { dataset: { index: 1 } } })
+  await flush()
+  assert.equal(posterTrio.data.selectedCoverIndex, 1)
+  assert.equal(lastCanvas.height, 598 * 2)
+  assert.equal(lastCanvas.drawCalls.length, 4)
+  lifeTrio.detached?.call(posterTrio)
+
+  // 4d. Partial secondary download failure degrades smoothly without throwing
+  failUrls = new Set(['https://poster.test/api/media/fail-sec/file'])
+  const { inst: posterPartial, lifetimes: lifePartial } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
+    visible: true,
+    mode: 'case',
+    caseId: 'c_partial',
+    title: '部分失败降级',
+    coverUrl: 'https://poster.test/api/media/ok1/file',
+    images: [
+      'https://poster.test/api/media/ok1/file',
+      'https://poster.test/api/media/fail-sec/file',
+      'https://poster.test/api/media/ok2/file',
+    ],
+  })
+  await posterPartial.generate(true)
+  await flush()
+  posterPartial.switchLayout({ currentTarget: { dataset: { style: 'collage' } } })
+  await flush()
+  assert.equal(posterPartial.data.posterPath, '/tmp/poster-out.png')
+  assert.equal(lastCanvas.height, 598 * 2)
+  assert.equal(lastCanvas.drawCalls.length, 3)
+  lifePartial.detached?.call(posterPartial)
+  failUrls = new Set()
+
+  // 5. Native showShareImageMenu + fallbacks
+  const { inst: posterMenu, lifetimes: lifeMenu } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
     visible: true,
     mode: 'case',
     caseId: 'c_' + hexId,
@@ -326,16 +508,46 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
     beforeUrl: 'https://poster.test/api/media/before1/file',
     wechatQrUrl: 'https://poster.test/api/media/qr/file',
   })
-  await poster1.generate(false)
+  await posterMenu.generate(false)
   await flush()
-  assert.equal(poster1.data.qrKind, 'wxacode')
-  assert.equal(poster1.data.posterPath, '/tmp/poster-out.png')
+  assert.equal(posterMenu.data.qrKind, 'wxacode')
+  assert.equal(posterMenu.data.posterPath, '/tmp/poster-out.png')
   assert.ok(downloads.some((u) => u.endsWith('/api/wxacode?caseId=c_' + hexId)))
-  await poster1.savePoster()
+  await posterMenu.savePoster()
   assert.equal(savedAlbum.at(-1), '/tmp/poster-out.png')
-  life1.detached?.call(poster1)
 
+  shareMenuCalls.length = 0
+  const albumBeforeMenu = savedAlbum.length
+  shareMenuMode = 'success'
+  await posterMenu.sharePoster()
+  assert.equal(shareMenuCalls.length, 1)
+  assert.deepEqual(shareMenuCalls[0].path, '/tmp/poster-out.png')
+  assert.equal(shareMenuCalls[0].needShowEntrance, true)
+  assert.equal(shareMenuCalls[0].entrancePath, '/pages/detail/detail?id=c_' + hexId)
+  assert.equal(savedAlbum.length, albumBeforeMenu, 'Native share menu skips duplicate album save on success')
+
+  // Cancel in share menu does not trigger fallback album save
+  shareMenuMode = 'cancel'
+  await posterMenu.sharePoster()
+  assert.equal(savedAlbum.length, albumBeforeMenu)
+
+  // Non-cancel error falls back to saveImageToPhotosAlbum
+  shareMenuMode = 'error'
+  await posterMenu.sharePoster()
+  assert.equal(savedAlbum.length, albumBeforeMenu + 1)
+
+  // Removed showShareImageMenu (older client) falls back directly to saveImageToPhotosAlbum
+  const origShareMenu = global.wx.showShareImageMenu
+  delete global.wx.showShareImageMenu
+  await posterMenu.sharePoster()
+  assert.equal(savedAlbum.length, albumBeforeMenu + 2)
+  global.wx.showShareImageMenu = origShareMenu
+  lifeMenu.detached?.call(posterMenu)
+
+  // 6. wechatQrUrl fallback & typographic seal fallback: skips showShareImageMenu
   wxacodeFails = true
+  shareMenuCalls.length = 0
+  shareMenuMode = 'success'
   const { inst: poster2 } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
     visible: true,
     mode: 'shop',
@@ -347,6 +559,10 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   await poster2.generate(true)
   await flush()
   assert.equal(poster2.data.qrKind, 'wechat')
+  const albumBeforeWechatQr = savedAlbum.length
+  await poster2.sharePoster()
+  assert.equal(shareMenuCalls.length, 0, 'Personal WeChat QR skips Moments share menu')
+  assert.equal(savedAlbum.length, albumBeforeWechatQr + 1)
 
   const { inst: poster3 } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
     visible: true,
@@ -361,7 +577,7 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   assert.equal(poster3.data.qrKind, '')
   assert.equal(poster3.data.posterPath, '/tmp/poster-out.png')
 
-  console.log('PASS: detail slider, 32-hex scene decode, real share covers, and share-poster fallbacks.')
+  console.log('PASS: detail slider, 32-hex scene decode, real share covers, multi-photo collage, and share-poster menus/fallbacks.')
 })().catch((err) => {
   console.error(err)
   process.exitCode = 1

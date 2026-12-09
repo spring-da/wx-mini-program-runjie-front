@@ -152,7 +152,7 @@ export async function unlockAdmin(password: string) {
 async function withAdminSession<T>(run: (token: string, adminToken: string) => Promise<T>): Promise<T> {
   const grant = adminGrant
   if (!grant || !isAdminUnlocked()) {
-    throw Object.assign(new Error('请返回工作台，输入密码解锁开发者模式'), { status: 423 })
+    throw Object.assign(new Error('请返回工作台，输入密码重新解锁工作台'), { status: 423 })
   }
   try {
     return await withSession((token) => run(token, grant.token))
@@ -202,7 +202,7 @@ export function confirm(content: string, title = '请确认'): Promise<boolean> 
     wx.showModal({
       title,
       content,
-      confirmColor: '#B94E2B',
+      confirmColor: '#A64C2C',
       success: (r) => resolve(r.confirm),
       fail: () => resolve(false),
     }),
@@ -214,7 +214,7 @@ export function prompt(content: string): Promise<string> {
       title: content,
       editable: true,
       placeholderText: '请填写内容',
-      confirmColor: '#B94E2B',
+      confirmColor: '#A64C2C',
       success: (r) => resolve(r.confirm ? (r.content || '').trim() : ''),
       fail: () => resolve(''),
     }),
@@ -347,7 +347,8 @@ export async function preparePhotoPreviews(images: Media[], admin = false): Prom
 }
 
 export async function preview(images: Media[], index = 0, admin = false, showMenu = true) {
-  const image = images[index] || images[0]
+  const safeIndex = index >= 0 && index < images.length ? index : 0
+  const image = images[safeIndex] || images[0]
   if (preparingPhoto || (!image?.localPath && !image?.url)) return
   preparingPhoto = true
   try {
@@ -372,8 +373,24 @@ export async function preview(images: Media[], index = 0, admin = false, showMen
         })
       })
     }
+    const urls: string[] = []
+    for (let i = 0; i < images.length; i++) {
+      if (i === safeIndex) {
+        urls.push(file)
+        continue
+      }
+      const item = images[i]
+      if (!item) continue
+      if (item.localPath) {
+        urls.push(item.localPath)
+      } else if (isPrivatePhoto(item.url)) {
+        if (item.previewPath) urls.push(item.previewPath)
+      } else if (!item.illustration && (item.previewUrl || item.url)) {
+        urls.push(item.previewUrl || item.url)
+      }
+    }
     wx.previewImage({
-      urls: [file],
+      urls: urls.length ? urls : [file],
       current: file,
       showmenu: showMenu,
       fail: () => wx.showToast({ title: '暂时无法打开大图', icon: 'none' }),

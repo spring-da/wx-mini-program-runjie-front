@@ -5,11 +5,17 @@
     <view wx:if="{{!development}}" class="unlock-description">请使用已绑定的管理员微信登录。</view>
     <view class="password-field">
       <view class="field-label" bindtap="focusPassword">管理员密码</view>
-      <input id="admin-password" class="input workbench-input {{passwordFocused ? 'field-active' : ''}}"
-        type="text" password="{{true}}" value="{{password}}" placeholder="点击输入密码" placeholder-class="field-placeholder"
-        focus="{{passwordFocused}}" bindfocus="focusPassword" bindblur="blurPassword"
-        maxlength="128" confirm-type="done" bindinput="passwordInput" bindconfirm="unlock"
-        disabled="{{unlocking || locking || loading}}" aria-label="管理员密码" />
+      <view class="password-input-wrap {{passwordFocused ? 'field-active' : ''}}">
+        <input id="admin-password" class="input workbench-input password-input"
+          type="text" password="{{!showPassword}}" value="{{password}}" placeholder="点击输入密码" placeholder-class="field-placeholder"
+          focus="{{passwordFocused}}" bindfocus="focusPassword" bindblur="blurPassword"
+          maxlength="128" confirm-type="done" bindinput="passwordInput" bindconfirm="unlock"
+          disabled="{{unlocking || locking || loading}}" aria-label="管理员密码" />
+        <button size="mini" class="link password-toggle" bindtap="togglePassword"
+          disabled="{{unlocking || locking || loading}}" aria-label="{{showPassword ? '隐藏密码' : '显示密码'}}">
+          {{showPassword ? '隐藏' : '显示'}}
+        </button>
+      </view>
     </view>
     <view wx:if="{{error}}" class="workbench-error unlock-error" aria-role="alert">{{error}}</view>
     <button class="primary unlock-submit" loading="{{unlocking || loading}}"
@@ -29,23 +35,39 @@
       <text>近 7 天收到 {{overview.recentVisitorComments}} 条访客留言</text>
       <text>去回复 ›</text>
     </button>
-    <view class="home-heading workbench-heading">内容管理</view>
-    <button class="feature-entry" bindtap="carousel" hover-class="workbench-pressed">
-      <view class="workbench-icon feature-icon"><image class="icon-art" src="/assets/icons/camera-light.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
-      <view class="entry-copy">
-        <view class="feature-title">首页轮播</view>
-        <view class="feature-description">换图片、调顺序、关联案例</view>
-      </view>
-      <image class="entry-arrow" src="/assets/icons/arrow-light.svg" mode="aspectFit" aria-hidden="{{true}}" />
-    </button>
+    <view class="workbench-section-title home-heading">日常经营</view>
+    <view class="collection-entries">
+      <button class="collection-entry" data-section="orders" bindtap="openSection" hover-class="workbench-pressed">
+        <view class="collection-entry-top">
+          <view class="workbench-icon case-icon"><image class="icon-art" src="/assets/icons/document.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+          <text wx:if="{{pendingCount > 0}}" class="collection-count-badge">{{pendingCount}} 待跟进</text>
+        </view>
+        <image class="entry-arrow collection-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+        <view class="entry-copy">
+          <view class="entry-title">客户需求</view>
+          <view class="entry-description">查看留言、回复与备注</view>
+        </view>
+      </button>
+      <button class="collection-entry" data-section="comments" bindtap="openSection" hover-class="workbench-pressed">
+        <view class="collection-entry-top">
+          <view class="workbench-icon"><image class="icon-art" src="/assets/icons/wechat.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+          <text wx:if="{{overview && overview.recentVisitorComments > 0}}" class="collection-count-badge is-sage">近7天 {{overview.recentVisitorComments}}</text>
+        </view>
+        <image class="entry-arrow collection-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+        <view class="entry-copy">
+          <view class="entry-title">案例留言</view>
+          <view class="entry-description">快速回复访客评论</view>
+        </view>
+      </button>
+    </view>
 
     <view class="collection-entries">
       <button class="collection-entry" data-section="case" bindtap="openSection" hover-class="workbench-pressed">
-        <view class="workbench-icon case-icon"><image class="icon-art" src="/assets/icons/couch.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/couch.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
         <image class="entry-arrow collection-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
         <view class="entry-copy">
           <view class="entry-title">案例管理</view>
-          <view class="entry-description">上传换新照片</view>
+          <view class="entry-description">上传换新照片与置顶</view>
         </view>
       </button>
       <button class="collection-entry" data-section="fabric" bindtap="openSection" hover-class="workbench-pressed">
@@ -58,28 +80,21 @@
       </button>
     </view>
 
+    <view class="workbench-section-title workbench-subheading">店铺与安全</view>
     <view class="workbench-menu">
+      <button class="menu-entry" bindtap="carousel" hover-class="workbench-pressed">
+        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/camera.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
+        <view class="entry-copy">
+          <view class="entry-title">首页轮播</view>
+          <view class="entry-description">换图片、调顺序、关联案例</view>
+        </view>
+        <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
+      </button>
       <button class="menu-entry" bindtap="settings" hover-class="workbench-pressed">
         <view class="workbench-icon"><image class="icon-art" src="/assets/icons/document.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
         <view class="entry-copy">
           <view class="entry-title">店铺资料</view>
           <view class="entry-description">服务范围、电话、微信与关于闰姐</view>
-        </view>
-        <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
-      </button>
-      <button class="menu-entry" data-section="orders" bindtap="openSection" hover-class="workbench-pressed">
-        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/thread.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
-        <view class="entry-copy">
-          <view class="entry-title">客户需求</view>
-          <view class="entry-description">查看留言、回复、备注和补充资料</view>
-        </view>
-        <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
-      </button>
-      <button class="menu-entry" data-section="comments" bindtap="openSection" hover-class="workbench-pressed">
-        <view class="workbench-icon"><image class="icon-art" src="/assets/icons/bookmark.svg" mode="aspectFit" aria-hidden="{{true}}" /></view>
-        <view class="entry-copy">
-          <view class="entry-title">案例留言</view>
-          <view class="entry-description">查看访客评论并快速回复或管理</view>
         </view>
         <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
       </button>
@@ -95,24 +110,24 @@
 
     <view wx:if="{{overview}}" class="overview-section">
       <view class="overview-header">
-        <text class="workbench-heading overview-heading">经营概览</text>
+        <text class="workbench-section-title overview-heading">经营概览</text>
       </view>
       <view class="overview-metrics">
-        <view class="overview-metric">
+        <button size="mini" class="overview-metric" data-section="case" bindtap="openSection" hover-class="workbench-pressed" aria-label="已发布案例，点此进入案例管理">
           <view class="overview-metric-value">{{overview.publishedCases}}</view>
           <view class="overview-metric-label">已发布案例</view>
           <view class="overview-metric-sub">{{overview.draftCases > 0 ? '草稿 ' + overview.draftCases : '布料 ' + overview.publishedFabrics}}</view>
-        </view>
-        <view class="overview-metric">
+        </button>
+        <button size="mini" class="overview-metric" data-section="case" bindtap="openSection" hover-class="workbench-pressed" aria-label="累计收藏，点此查看案例">
           <view class="overview-metric-value">{{overview.totalFavorites}}</view>
           <view class="overview-metric-label">累计收藏</view>
           <view class="overview-metric-sub">访客意向</view>
-        </view>
-        <view class="overview-metric">
+        </button>
+        <button size="mini" class="overview-metric" data-section="case" bindtap="openSection" hover-class="workbench-pressed" aria-label="累计点赞，点此查看案例">
           <view class="overview-metric-value">{{overview.totalLikes}}</view>
           <view class="overview-metric-label">累计点赞</view>
           <view class="overview-metric-sub">案例好评</view>
-        </view>
+        </button>
       </view>
       <view wx:if="{{overview.topCases.length}}" class="overview-top">
         <view class="overview-top-head">
@@ -159,39 +174,53 @@
       </button>
     </view>
     <block wx:if="{{section === 'orders'}}">
-      <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{search}}"
-        placeholder="搜索称呼、电话、村庄、需求或私密备注" placeholder-class="field-placeholder"
-        aria-label="搜索客户需求" maxlength="80" bindinput="search" bindconfirm="load" />
-      <scroll-view class="list-filters-scroll" scroll-x enable-flex show-scrollbar="{{false}}" aria-label="按状态筛选需求">
-        <view class="list-filters list-filters-inline">
-          <button wx:for="{{filters}}" wx:key="value" class="chip {{status === item.value ? 'active' : ''}}"
-            aria-pressed="{{status === item.value}}" data-status="{{item.value}}" bindtap="status">{{item.label}}</button>
-        </view>
-      </scroll-view>
+      <view class="workbench-search-box">
+        <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{search}}"
+          placeholder="搜索称呼、电话、村庄、需求或私密备注" placeholder-class="field-placeholder"
+          aria-label="搜索客户需求" maxlength="80" bindinput="search" bindconfirm="load" />
+        <button wx:if="{{search}}" size="mini" class="link search-clear-btn" bindtap="clearOrderSearch" aria-label="清除搜索">清除</button>
+      </view>
+      <view class="list-filters-scroll-wrap">
+        <scroll-view class="list-filters-scroll" scroll-x enable-flex show-scrollbar="{{false}}" aria-label="按状态筛选需求">
+          <view class="list-filters list-filters-inline">
+            <button wx:for="{{filters}}" wx:key="value" class="chip {{status === item.value ? 'active' : ''}}"
+              aria-pressed="{{status === item.value}}" data-status="{{item.value}}" bindtap="status">{{item.label}}</button>
+          </view>
+        </scroll-view>
+      </view>
     </block>
     <block wx:elif="{{section === 'comments'}}">
-      <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{commentQuery}}"
-        placeholder="搜索留言内容、访客编号或案例名称" placeholder-class="field-placeholder"
-        aria-label="搜索案例留言" maxlength="80" bindinput="commentSearch" bindconfirm="load" />
+      <view class="workbench-search-box">
+        <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{commentQuery}}"
+          placeholder="搜索留言内容、访客编号或案例名称" placeholder-class="field-placeholder"
+          aria-label="搜索案例留言" maxlength="80" bindinput="commentSearch" bindconfirm="load" />
+        <button wx:if="{{commentQuery}}" size="mini" class="link search-clear-btn" bindtap="clearCommentSearch" aria-label="清除搜索">清除</button>
+      </view>
       <view class="list-filters">
         <button wx:for="{{commentRoleFilters}}" wx:key="value" class="chip {{commentRole === item.value ? 'active' : ''}}"
           aria-pressed="{{commentRole === item.value}}" data-role="{{item.value}}" bindtap="commentRoleFilter">{{item.label}}</button>
       </view>
     </block>
     <block wx:elif="{{section === 'moderation'}}">
-      <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{moderationQuery}}"
-        placeholder="搜索访客编号、IP、原因或拦截内容" placeholder-class="field-placeholder"
-        aria-label="搜索风控与取证记录" maxlength="80" bindinput="moderationSearch" bindconfirm="load" />
+      <view class="workbench-search-box">
+        <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{moderationQuery}}"
+          placeholder="搜索访客编号、IP、原因或拦截内容" placeholder-class="field-placeholder"
+          aria-label="搜索风控与取证记录" maxlength="80" bindinput="moderationSearch" bindconfirm="load" />
+        <button wx:if="{{moderationQuery}}" size="mini" class="link search-clear-btn" bindtap="clearModerationSearch" aria-label="清除搜索">清除</button>
+      </view>
       <view class="list-filters">
         <button wx:for="{{moderationTabs}}" wx:key="value" class="chip {{moderationTab === item.value ? 'active' : ''}}"
           aria-pressed="{{moderationTab === item.value}}" data-tab="{{item.value}}" bindtap="switchModerationTab">{{item.label}}</button>
       </view>
     </block>
     <block wx:else>
-      <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{contentQuery}}"
-        placeholder="{{section === 'case' ? '搜索案例名称、分类或地区' : '搜索布料名称、编号或颜色'}}"
-        placeholder-class="field-placeholder"
-        aria-label="{{section === 'case' ? '搜索案例' : '搜索布料'}}" maxlength="80" bindinput="contentSearch" bindconfirm="load" />
+      <view class="workbench-search-box">
+        <input class="input workbench-input search-input" type="text" confirm-type="search" value="{{contentQuery}}"
+          placeholder="{{section === 'case' ? '搜索案例名称、分类或地区' : '搜索布料名称、编号或颜色'}}"
+          placeholder-class="field-placeholder"
+          aria-label="{{section === 'case' ? '搜索案例' : '搜索布料'}}" maxlength="80" bindinput="contentSearch" bindconfirm="load" />
+        <button wx:if="{{contentQuery}}" size="mini" class="link search-clear-btn" bindtap="clearContentSearch" aria-label="清除搜索">清除</button>
+      </view>
       <view class="list-filters">
         <button wx:for="{{publicationFilters}}" wx:key="value" class="chip {{publication === item.value ? 'active' : ''}}"
           aria-pressed="{{publication === item.value}}" data-status="{{item.value}}" bindtap="contentStatus">{{item.label}}</button>
@@ -257,12 +286,12 @@
             <view class="comment-admin-body">{{item.text}}</view>
             <view class="comment-admin-actions">
               <button wx:if="{{!item.merchant && item.userId}}" size="mini"
-                class="link comment-block-btn {{item.userBlocked ? 'is-blocked' : ''}}"
+                class="link comment-block-btn {{item.userBlocked ? '' : 'is-danger'}}"
                 data-user-id="{{item.userId}}" data-blocked="{{item.userBlocked ? '1' : '0'}}"
                 bindtap="toggleBlockUser" disabled="{{!!commentBusyId || blockBusyUserId === item.userId}}">
                 {{blockBusyUserId === item.userId ? '处理中…' : item.userBlocked ? '解除限制' : '限制访客'}}
               </button>
-              <button size="mini" class="link" data-id="{{item.id}}" data-case-id="{{item.caseId}}"
+              <button size="mini" class="link comment-reply-btn" data-id="{{item.id}}" data-case-id="{{item.caseId}}"
                 data-author="{{item.author}}" bindtap="startCommentReply" disabled="{{!!commentBusyId}}">
                 {{replyingCommentId === item.id ? '收起回复' : '回复'}}
               </button>
@@ -347,7 +376,7 @@
                 <button size="mini" class="link moderation-action-btn" data-user-id="{{item.userId}}" bindtap="copyModerationEvidence">
                   复制取证
                 </button>
-                <button size="mini" class="link moderation-action-btn is-danger"
+                <button size="mini" class="link moderation-action-btn"
                   data-user-id="{{item.userId}}" data-blocked="1"
                   bindtap="toggleBlockUser" disabled="{{blockBusyUserId === item.userId}}">
                   {{blockBusyUserId === item.userId ? '处理中…' : '解除限制'}}
@@ -374,10 +403,13 @@
           <view wx:for="{{filteredContents}}" wx:key="id" class="content-card">
             <button class="result-row content-card-main" data-id="{{item.id}}" bindtap="edit"
               hover-class="workbench-pressed" aria-label="{{'编辑' + item.title + '，' + (item.published ? '已发布' : '未发布')}}">
-              <image wx:if="{{item.images && item.images.length}}" class="result-photo"
-                src="{{item.images[0].thumbnailUrl || item.images[0].url}}" mode="aspectFill" lazy-load="{{true}}" aria-hidden="{{true}}" />
-              <view wx:else class="result-photo result-placeholder">
-                <image class="icon-art" src="{{section === 'case' ? '/assets/icons/couch.svg' : '/assets/icons/fabric.svg'}}" mode="aspectFit" aria-hidden="{{true}}" />
+              <view class="result-photo-wrap">
+                <image wx:if="{{item.images && item.images.length}}" class="result-photo"
+                  src="{{item.images[0].thumbnailUrl || item.images[0].url}}" mode="aspectFill" lazy-load="{{true}}" aria-hidden="{{true}}" />
+                <view wx:else class="result-photo result-placeholder">
+                  <image class="icon-art" src="{{section === 'case' ? '/assets/icons/couch.svg' : '/assets/icons/fabric.svg'}}" mode="aspectFit" aria-hidden="{{true}}" />
+                </view>
+                <text class="result-index-badge">{{pageOffset + index + 1}}</text>
               </view>
               <view class="result-body">
                 <view class="result-title">{{item.title}}</view>
@@ -394,7 +426,7 @@
               <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
             </button>
             <view wx:if="{{section === 'case'}}" class="content-card-footer">
-              <text class="content-card-order">{{item.sort < 0 ? '已在列表最前展示' : '默认展示顺序'}}</text>
+              <text class="content-card-order">{{item.sort < 0 ? '已置顶在列表最前' : item.sort > 0 ? '展示序号 ' + item.sort + ' · 越小越靠前' : '默认顺序 · 按最近更新'}}</text>
               <view class="content-card-actions">
                 <button wx:if="{{item.published}}" size="mini" class="link content-action-btn" data-id="{{item.id}}" bindtap="openContentDetail">查看</button>
                 <button size="mini" class="link content-action-btn {{item.sort < 0 ? 'is-pinned' : ''}}"

@@ -30,6 +30,7 @@ Page({
     styles: ['全部'] as string[],
     categories: ['全部', '单人', '双人', '三人', '转角', '组合', '其他'],
     loading: false,
+    refreshingSearch: false,
     error: '',
     sheet: '',
     draftCategory: '全部',
@@ -106,6 +107,7 @@ Page({
     const sequence = ++this.loadSequence
     const version = dataVersion('content')
     const switchingGroup = offset !== groupStart
+    const fromSearch = this.data.refreshingSearch
     this.setData({ loading: !this.data.items.length, loadingMore: switchingGroup, error: '', moreError: '' })
     const promise = (async () => {
       try {
@@ -128,7 +130,7 @@ Page({
         })
         this.loadedKind = kind
         this.loadedVersion = version
-        if (switchingGroup) wx.pageScrollTo?.({ scrollTop: 0, duration: 0 })
+        if (switchingGroup || fromSearch) wx.pageScrollTo?.({ scrollTop: 0, duration: 0 })
       } catch (e) {
         if (sequence !== this.loadSequence) return
         if (switchingGroup) {
@@ -138,7 +140,7 @@ Page({
       } finally {
         if (sequence === this.loadSequence) {
           this.pendingLoad = null
-          this.setData({ loading: false, loadingMore: false })
+          this.setData({ loading: false, loadingMore: false, refreshingSearch: false })
         }
       }
     })()
@@ -181,8 +183,12 @@ Page({
     this.loadSequence++
     this.pendingLoad = null
     this.loadedKind = ''
-    this.setData({ ...initialList, items: [], error: '', loading: true })
-    wx.pageScrollTo?.({ scrollTop: 0, duration: 0 })
+    if (debounce && this.data.items.length) {
+      this.setData({ ...initialList, error: '', refreshingSearch: true })
+    } else {
+      this.setData({ ...initialList, items: [], error: '', loading: true, refreshingSearch: false })
+      wx.pageScrollTo?.({ scrollTop: 0, duration: 0 })
+    }
     if (!debounce) return this.load()
     this.searchTimer = setTimeout(() => { void this.load() }, 250)
   },

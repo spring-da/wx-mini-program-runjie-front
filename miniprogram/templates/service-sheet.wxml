@@ -1,0 +1,39 @@
+<template name="service-sheet-body">
+  <view class="sheet-group">
+    <view class="sheet-label">服务范围</view>
+    <view class="sheet-copy">{{settings.serviceArea || '可以留言告诉闰姐您所在的乡镇。'}}</view>
+  </view>
+  <view class="sheet-group">
+    <view class="sheet-label">上门量尺寸</view>
+    <view class="sheet-copy">{{settings.measurementService || '请先和闰姐确认是否可以上门。'}}</view>
+  </view>
+  <view class="sheet-group">
+    <view class="sheet-label">联系时段</view>
+    <view class="sheet-copy">{{settings.contactHours || '可以先留言，闰姐看到后会跟进。'}}</view>
+  </view>
+  <view wx:if="{{settings.replyWindow}}" class="sheet-group">
+    <view class="sheet-label">预计回复</view>
+    <view class="sheet-copy">{{settings.replyWindow}}</view>
+  </view>
+  <button wx:if="{{settings.phone}}" class="outline" bindtap="phone">拨打 {{settings.phone}}</button>
+  <view wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}" class="wechat-card">
+    <view class="wechat-card-row">
+      <view wx:if="{{settings.wechatQr && settings.wechatQr.url}}" class="wechat-qr-frame"
+        bindtap="previewWechatQr" role="button" aria-label="长按识别或点击放大闰姐微信二维码">
+        <image class="wechat-qr-image" src="{{settings.wechatQr.previewUrl || settings.wechatQr.url}}"
+          mode="aspectFit" show-menu-by-longpress="{{true}}" />
+      </view>
+      <view class="wechat-copy-col">
+        <view class="wechat-title">加闰姐微信发沙发照片</view>
+        <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
+        <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按二维码即可识别跳转添加（点图可放大）' : '复制微信号即可添加好友'}}</view>
+      </view>
+    </view>
+    <view class="wechat-actions">
+      <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
+      <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="secondary" bindtap="previewWechatQr">放大识别</button>
+      <button wx:if="{{settings.wechatQr && settings.wechatQr.url && !settings.wechatId}}" size="mini" class="outline" bindtap="saveWechatQr">保存二维码</button>
+    </view>
+  </view>
+  <button wx:if="{{showPoster}}" class="outline sheet-poster-btn" bindtap="openPoster">生成店铺宣传海报</button>
+</template>

@@ -193,6 +193,15 @@ page {
   width: 14px;
   background: #fffaf2;
 }
+.hero-counter-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24, 21, 18, 0.62);
+  color: #fffaf2;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
 .home-actions {
   display: flex;
   flex: 0 0 auto;
@@ -264,6 +273,12 @@ page {
 .home-service-detail {
   color: var(--muted);
   font-size: 12px;
+}
+.home-service-arrow {
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
 }
 .home-discover {
   display: flex;
@@ -517,4 +532,10 @@ page {
 }
 .sheet-poster-btn {
   margin-top: 12px;
+}
+.share-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
 }

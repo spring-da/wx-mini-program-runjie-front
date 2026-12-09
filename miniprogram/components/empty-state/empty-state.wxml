@@ -1,7 +1,9 @@
 <view class="empty">
-  <view class="symbol"><image src="/assets/icons/thread.svg" /></view>
-  <view class="overline">一针一线，慢慢准备。</view>
-  <view class="heading">{{title}}</view>
-  <view class="description">{{description}}</view>
-  <view class="stitch"></view>
+  <view class="symbol" aria-hidden="true">
+    <image class="symbol-icon" src="/assets/icons/thread.svg" mode="aspectFit" />
+  </view>
+  <view class="empty-copy">
+    <view class="heading">{{title}}</view>
+    <view wx:if="{{description}}" class="description">{{description}}</view>
+  </view>
 </view>

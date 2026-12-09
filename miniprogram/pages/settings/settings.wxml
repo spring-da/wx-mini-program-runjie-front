@@ -15,25 +15,49 @@
           </button>
         </view>
 
-        <view wx:if="{{section === 'home'}}" class="manage-block">
-          <view class="manage-field {{errorField === 'name' ? 'field-invalid' : ''}} {{activeField === 'name' ? 'field-active' : ''}}">
-            <text class="label">店铺名称 *</text>
-            <input class="input" value="{{form.name}}" data-field="name" bindinput="input" maxlength="30"
-              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="店铺名称" />
-            <view wx:if="{{errorField === 'name'}}" class="manage-error">{{error}}</view>
+        <block wx:if="{{section === 'home'}}">
+          <view class="manage-block">
+            <view class="manage-field {{errorField === 'name' ? 'field-invalid' : ''}} {{activeField === 'name' ? 'field-active' : ''}}">
+              <text class="label">店铺名称 *</text>
+              <input class="input" value="{{form.name}}" data-field="name" bindinput="input" maxlength="30"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="店铺名称" />
+              <view wx:if="{{errorField === 'name'}}" class="manage-error">{{error}}</view>
+            </view>
+            <view class="manage-field {{activeField === 'tagline' ? 'field-active' : ''}}">
+              <text class="label">首页宣传语</text>
+              <input class="input" value="{{form.tagline}}" data-field="tagline" bindinput="input" maxlength="80"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="首页宣传语" />
+            </view>
+            <view class="manage-field {{activeField === 'homeSubtitle' ? 'field-active' : ''}}">
+              <text class="label">首页副标题</text>
+              <textarea class="textarea" value="{{form.homeSubtitle}}" data-field="homeSubtitle" bindinput="input" maxlength="80"
+                placeholder="按沙发尺寸定做，先看看实拍和布料。" placeholder-class="field-placeholder"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="首页副标题" />
+            </view>
           </view>
-          <view class="manage-field {{activeField === 'tagline' ? 'field-active' : ''}}">
-            <text class="label">首页宣传语</text>
-            <input class="input" value="{{form.tagline}}" data-field="tagline" bindinput="input" maxlength="80"
-              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="首页宣传语" />
+          <view class="manage-block">
+            <view class="manage-heading">首页「全部案例」配图</view>
+            <view class="home-cover-row">
+              <image wx:if="{{form.homeCaseCover && (form.homeCaseCover.thumbnailUrl || form.homeCaseCover.url)}}"
+                class="home-cover-thumb" src="{{form.homeCaseCover.thumbnailUrl || form.homeCaseCover.url}}" mode="aspectFill" />
+              <view wx:else class="home-cover-thumb home-cover-empty">
+                <image class="home-cover-icon" src="/assets/icons/couch.svg" mode="aspectFit" aria-hidden="true" />
+              </view>
+              <view class="home-cover-copy">
+                <view class="home-cover-title">{{form.homeCaseId ? (form.homeCaseTitle || '已指定案例封面') : '默认自动展示'}}</view>
+                <view class="manage-note">{{form.homeCaseId ? '首页「全部案例」将固定展示此案例封面。' : '未指定时自动取避开轮播首图的已发布案例。'}}</view>
+              </view>
+            </view>
+            <view class="home-cover-actions">
+              <button size="mini" class="secondary" bindtap="openHomeCasePicker" disabled="{{busy}}">
+                {{form.homeCaseId ? '更换指定案例' : '选择指定案例'}}
+              </button>
+              <button wx:if="{{form.homeCaseId}}" size="mini" class="link home-cover-clear" bindtap="clearHomeCase" disabled="{{busy}}">
+                恢复默认自动
+              </button>
+            </view>
           </view>
-          <view class="manage-field {{activeField === 'homeSubtitle' ? 'field-active' : ''}}">
-            <text class="label">首页副标题</text>
-            <textarea class="textarea" value="{{form.homeSubtitle}}" data-field="homeSubtitle" bindinput="input" maxlength="80"
-              placeholder="按沙发尺寸定做，先看看实拍和布料。" placeholder-class="field-placeholder"
-              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="首页副标题" />
-          </view>
-        </view>
+        </block>
 
         <block wx:elif="{{section === 'contact'}}">
           <view class="manage-block">
@@ -146,4 +170,32 @@
       <button class="primary" bindtap="save" disabled="{{busy || !dirty}}" loading="{{busy}}">保存店铺资料</button>
     </view>
   </view>
+  <bottom-sheet
+    visible="{{casePickerOpen}}"
+    title="选择「全部案例」配图"
+    body-height="{{380}}"
+    bind:close="closeHomeCasePicker"
+  >
+    <button size="mini" class="case-pick-option {{!form.homeCaseId ? 'selected' : ''}}"
+      data-id="" bindtap="selectHomeCase">
+      <view class="case-pick-copy">
+        <view class="case-pick-title">默认自动展示</view>
+        <view class="manage-note">自动取已发布案例（避开首页轮播首图）</view>
+      </view>
+      <text wx:if="{{!form.homeCaseId}}" class="case-pick-check">✓</text>
+    </button>
+    <view wx:if="{{loadingCases}}" class="sheet-note">正在读取已发布案例…</view>
+    <view wx:elif="{{casePickerError}}" class="manage-error">{{casePickerError}}</view>
+    <view wx:elif="{{!caseOptions.length}}" class="sheet-note">暂时没有带封面图的已发布案例。</view>
+    <button wx:for="{{caseOptions}}" wx:key="id" size="mini"
+      class="case-pick-option {{form.homeCaseId === item.id ? 'selected' : ''}}"
+      data-id="{{item.id}}" bindtap="selectHomeCase">
+      <image class="case-pick-thumb" src="{{item.images[0].thumbnailUrl || item.images[0].url}}" mode="aspectFill" />
+      <view class="case-pick-copy">
+        <view class="case-pick-title">{{item.title}}</view>
+        <view wx:if="{{item.category || item.style}}" class="manage-note">{{item.category}}{{item.category && item.style ? ' · ' : ''}}{{item.style}}</view>
+      </view>
+      <text wx:if="{{form.homeCaseId === item.id}}" class="case-pick-check">✓</text>
+    </button>
+  </bottom-sheet>
 </view>

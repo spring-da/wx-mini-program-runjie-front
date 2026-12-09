@@ -1,15 +1,42 @@
 import { config } from '../../config'
 import { downloadToTempFile, notify, saveTempImageToAlbum } from '../../services/api'
+import { hasServiceArea } from '../../services/models'
 
 const logicalWidth = 375
-const logicalHeight = 530
+const singleLogicalHeight = 544
+const collageLogicalHeight = 598
 const fallbackCoverAsset = '/assets/hero-cream-v1.jpg'
+
+type PosterLayoutStyle = 'single' | 'collage'
+
+type StripCandidate = {
+  url: string
+  isBefore: boolean
+}
+
+type LoadedStrip = {
+  img: WechatMiniprogram.Image
+  isBefore: boolean
+}
+
+type ShareImageMenuOptions = {
+  path: string
+  needShowEntrance?: boolean
+  entrancePath?: string
+  success?: () => void
+  fail?: (err: { errMsg?: string }) => void
+}
+
+type WxWithShareImageMenu = typeof wx & {
+  showShareImageMenu?: (options: ShareImageMenuOptions) => void
+}
 
 type PosterState = {
   genSeq: number
   timer: ReturnType<typeof setTimeout> | null
   disposed: boolean
   lastSignature: string
+  lastItemSignature: string
 }
 
 const states = new WeakMap<object, PosterState>()
@@ -17,7 +44,13 @@ const states = new WeakMap<object, PosterState>()
 function state(instance: object): PosterState {
   let value = states.get(instance)
   if (!value) {
-    value = { genSeq: 0, timer: null, disposed: false, lastSignature: '' }
+    value = {
+      genSeq: 0,
+      timer: null,
+      disposed: false,
+      lastSignature: '',
+      lastItemSignature: '',
+    }
     states.set(instance, value)
   }
   return value
@@ -122,6 +155,40 @@ function drawCoverImage(
   ctx.restore()
 }
 
+function drawPillBadge(
+  ctx: PosterCanvasCtx,
+  x: number,
+  y: number,
+  label: string,
+  bg: string,
+  fg: string,
+) {
+  ctx.save()
+  ctx.font = '500 10px sans-serif'
+  const pillW = Math.max(42, Math.ceil(ctx.measureText(label).width) + 14)
+  fillRoundedRect(ctx, x, y, pillW, 18, 9, bg)
+  ctx.fillStyle = fg
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(label, x + pillW / 2, y + 9.5)
+  ctx.restore()
+}
+
+function drawBottomRightPill(
+  ctx: PosterCanvasCtx,
+  boxX: number,
+  boxY: number,
+  boxW: number,
+  boxH: number,
+  label: string,
+) {
+  ctx.save()
+  ctx.font = '500 10px sans-serif'
+  const pillW = Math.max(44, Math.ceil(ctx.measureText(label).width) + 14)
+  ctx.restore()
+  drawPillBadge(ctx, boxX + boxW - pillW - 8, boxY + boxH - 26, label, 'rgba(34,27,22,0.58)', '#FFFAF2')
+}
+
 function wrapTextLines(
   ctx: PosterCanvasCtx,
   rawText: string,
@@ -191,6 +258,8 @@ Component({
     tags: { type: Array, value: [] },
     coverUrl: { type: String, value: '' },
     beforeUrl: { type: String, value: '' },
+    images: { type: Array, value: [] },
+    entrancePath: { type: String, value: '' },
     shopName: { type: String, value: '闰姐的沙发衣橱' },
     tagline: { type: String, value: '' },
     phone: { type: String, value: '' },
@@ -203,6 +272,12 @@ Component({
     generating: false,
     error: '',
     qrKind: '' as '' | 'wxacode' | 'wechat',
+    layoutStyle: 'single' as PosterLayoutStyle,
+    selectedCoverIndex: 0,
+    coverChoices: [] as string[],
+    canCollage: false,
+    hasBefore: false,
+    canvasHeight: singleLogicalHeight,
   },
   observers: {
     visible(visible: boolean) {
@@ -212,6 +287,7 @@ Component({
         s.timer = null
       }
       if (!visible) return
+      this.syncControlsFromProps()
       s.timer = setTimeout(() => {
         s.timer = null
         void this.generate(false)
@@ -249,6 +325,124 @@ Component({
       if (!this.data.posterPath || this.data.generating) return
       await saveTempImageToAlbum(this.data.posterPath, true)
     },
+    normalizedChoices(): string[] {
+      const rawImages = Array.isArray(this.data.images) ? this.data.images : []
+      const afterUrls: string[] = []
+      const seen = new Set<string>()
+      for (const item of rawImages) {
+        const url = typeof item === 'string' ? item.trim() : ''
+        if (url && !seen.has(url)) {
+          seen.add(url)
+          afterUrls.push(url)
+        }
+      }
+      const cover = typeof this.data.coverUrl === 'string' ? this.data.coverUrl.trim() : ''
+      if (cover && !seen.has(cover)) {
+        seen.add(cover)
+        afterUrls.unshift(cover)
+      }
+      return afterUrls
+    },
+    syncControlsFromProps() {
+      const s = state(this)
+      const allAfterUrls = this.normalizedChoices()
+      const coverChoices = allAfterUrls.slice(0, 8)
+      const rawBefore = typeof this.data.beforeUrl === 'string' ? this.data.beforeUrl.trim() : ''
+      const hasBefore =
+        this.data.mode === 'case' &&
+        Boolean(rawBefore) &&
+        (allAfterUrls.length === 0 || allAfterUrls.some((url) => url !== rawBefore))
+      const canCollage = hasBefore || allAfterUrls.length >= 2
+
+      const itemSig = JSON.stringify([
+        this.data.mode,
+        this.data.caseId,
+        this.data.coverUrl,
+        this.data.beforeUrl,
+        this.data.images,
+      ])
+      const itemChanged = s.lastItemSignature !== itemSig
+      if (itemChanged) {
+        s.lastItemSignature = itemSig
+        s.lastSignature = ''
+      }
+
+      const rawLayout: PosterLayoutStyle = itemChanged
+        ? 'single'
+        : this.data.layoutStyle === 'collage'
+          ? 'collage'
+          : 'single'
+      const layoutStyle: PosterLayoutStyle = canCollage ? rawLayout : 'single'
+      const rawIndex = itemChanged ? 0 : this.data.selectedCoverIndex
+      const selectedCoverIndex = Math.max(0, Math.min(rawIndex, Math.max(0, coverChoices.length - 1)))
+
+      if (
+        itemChanged ||
+        this.data.canCollage !== canCollage ||
+        this.data.hasBefore !== hasBefore ||
+        this.data.layoutStyle !== layoutStyle ||
+        this.data.selectedCoverIndex !== selectedCoverIndex ||
+        JSON.stringify(this.data.coverChoices) !== JSON.stringify(coverChoices)
+      ) {
+        this.setData({
+          coverChoices,
+          canCollage,
+          hasBefore,
+          layoutStyle,
+          selectedCoverIndex,
+          ...(itemChanged ? { posterPath: '', error: '' } : {}),
+        })
+      }
+    },
+    switchLayout(e: WechatMiniprogram.BaseEvent) {
+      const style: PosterLayoutStyle = e.currentTarget.dataset.style === 'collage' ? 'collage' : 'single'
+      if (style === 'collage' && !this.data.canCollage) return
+      if (style === this.data.layoutStyle) return
+      this.setData({ layoutStyle: style })
+      void this.generate(false)
+    },
+    selectCover(e: WechatMiniprogram.BaseEvent) {
+      const index = Number(e.currentTarget.dataset.index)
+      if (
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= this.data.coverChoices.length ||
+        index === this.data.selectedCoverIndex
+      )
+        return
+      this.setData({ selectedCoverIndex: index })
+      void this.generate(false)
+    },
+    resolvedEntrancePath(): string {
+      const explicit = typeof this.data.entrancePath === 'string' ? this.data.entrancePath.trim() : ''
+      if (explicit) return explicit
+      return this.data.caseId
+        ? '/pages/detail/detail?id=' + encodeURIComponent(this.data.caseId)
+        : '/pages/index/index'
+    },
+    async sharePoster() {
+      if (!this.data.posterPath || this.data.generating) return
+      const wxApi = wx as WxWithShareImageMenu
+      if (typeof wxApi.showShareImageMenu === 'function' && this.data.qrKind !== 'wechat') {
+        await new Promise<void>((resolve) => {
+          wxApi.showShareImageMenu!({
+            path: this.data.posterPath,
+            needShowEntrance: true,
+            entrancePath: this.resolvedEntrancePath(),
+            success: () => resolve(),
+            fail: (err) => {
+              if (/cancel/i.test(String(err?.errMsg || ''))) {
+                resolve()
+                return
+              }
+              void saveTempImageToAlbum(this.data.posterPath, true).finally(resolve)
+            },
+          })
+        })
+        return
+      }
+      await saveTempImageToAlbum(this.data.posterPath, true)
+    },
     posterSignature(): string {
       return JSON.stringify([
         this.data.mode,
@@ -257,6 +451,10 @@ Component({
         this.data.subtitle,
         this.data.coverUrl,
         this.data.beforeUrl,
+        this.data.images,
+        this.data.entrancePath,
+        this.data.layoutStyle,
+        this.data.selectedCoverIndex,
         this.data.shopName,
         this.data.phone,
         this.data.wechatId,
@@ -277,6 +475,7 @@ Component({
       })
     },
     async generate(force = false) {
+      this.syncControlsFromProps()
       const s = state(this)
       const sig = this.posterSignature()
       if (!force && this.data.posterPath && s.lastSignature === sig) return
@@ -287,25 +486,55 @@ Component({
         if (!canvas) throw new Error('海报画布暂未就绪，请重试')
         if (s.disposed || seq !== s.genSeq) return
 
-        const dpr = 2
-        canvas.width = logicalWidth * dpr
-        canvas.height = logicalHeight * dpr
-        const ctx = canvas.getContext('2d') as PosterCanvasCtx
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        const allAfterUrls = this.normalizedChoices()
+        if (!allAfterUrls.length) allAfterUrls.push(fallbackCoverAsset)
+        const safeIndex = Math.max(0, Math.min(this.data.selectedCoverIndex, allAfterUrls.length - 1))
+        const mainUrl = allAfterUrls[safeIndex]
+        const rawBefore = typeof this.data.beforeUrl === 'string' ? this.data.beforeUrl.trim() : ''
+        const beforeUrl =
+          this.data.mode === 'case' && rawBefore && rawBefore !== mainUrl ? rawBefore : ''
+        const otherAfterUrls = allAfterUrls
+          .filter((_, idx) => idx !== safeIndex)
+          .filter((url) => url !== beforeUrl)
+        const totalPhotos = allAfterUrls.length + (beforeUrl ? 1 : 0)
+        const useCollage =
+          this.data.layoutStyle === 'collage' && (Boolean(beforeUrl) || otherAfterUrls.length > 0)
+
+        const stripCandidates: StripCandidate[] = !useCollage
+          ? []
+          : beforeUrl
+            ? [{ url: beforeUrl, isBefore: true }]
+            : otherAfterUrls.slice(0, 2).map((url) => ({ url, isBefore: false }))
 
         const wxacodeUrl =
           config.apiBase +
           '/wxacode' +
           (this.data.caseId ? '?caseId=' + encodeURIComponent(this.data.caseId) : '')
 
-        const [coverCandidate, beforeImg, wxacodeImg] = await Promise.all([
-          resolveCanvasImage(canvas, this.data.coverUrl || fallbackCoverAsset),
-          this.data.beforeUrl ? resolveCanvasImage(canvas, this.data.beforeUrl) : Promise.resolve(null),
+        const [mainCandidate, stripResults, wxacodeImg] = await Promise.all([
+          resolveCanvasImage(canvas, mainUrl),
+          Promise.all(stripCandidates.map((entry) => resolveCanvasImage(canvas, entry.url))),
           resolveCanvasImage(canvas, wxacodeUrl),
         ])
         if (s.disposed || seq !== s.genSeq) return
 
-        const coverImg = coverCandidate || (await loadCanvasImage(canvas, fallbackCoverAsset))
+        const loadedStrips: LoadedStrip[] = []
+        for (let i = 0; i < stripCandidates.length; i++) {
+          const img = stripResults[i]
+          if (img) loadedStrips.push({ img, isBefore: stripCandidates[i].isBefore })
+        }
+
+        let mainImg = mainCandidate
+        if (!mainImg) {
+          const promoteIndex = loadedStrips.findIndex((entry) => !entry.isBefore)
+          if (promoteIndex >= 0) {
+            mainImg = loadedStrips[promoteIndex].img
+            loadedStrips.splice(promoteIndex, 1)
+          } else {
+            mainImg = await loadCanvasImage(canvas, fallbackCoverAsset)
+          }
+        }
+
         let qrImg = wxacodeImg
         let qrKind: '' | 'wxacode' | 'wechat' = qrImg ? 'wxacode' : ''
         if (!qrImg && this.data.wechatQrUrl) {
@@ -314,7 +543,18 @@ Component({
         }
         if (s.disposed || seq !== s.genSeq) return
 
-        this.paintPoster(ctx, coverImg, beforeImg, qrImg, qrKind)
+        const posterHeight = loadedStrips.length > 0 ? collageLogicalHeight : singleLogicalHeight
+        if (this.data.canvasHeight !== posterHeight) {
+          this.setData({ canvasHeight: posterHeight })
+        }
+
+        const dpr = 2
+        canvas.width = logicalWidth * dpr
+        canvas.height = posterHeight * dpr
+        const ctx = canvas.getContext('2d') as PosterCanvasCtx
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+        this.paintPoster(ctx, posterHeight, mainImg, loadedStrips, totalPhotos, qrImg, qrKind)
 
         const tempPath = await new Promise<string>((resolve, reject) => {
           wx.canvasToTempFilePath({
@@ -322,9 +562,9 @@ Component({
             x: 0,
             y: 0,
             width: logicalWidth * dpr,
-            height: logicalHeight * dpr,
+            height: posterHeight * dpr,
             destWidth: logicalWidth * dpr,
-            destHeight: logicalHeight * dpr,
+            destHeight: posterHeight * dpr,
             fileType: 'png',
             quality: 1,
             success: (result) => resolve(result.tempFilePath),
@@ -343,75 +583,113 @@ Component({
     },
     paintPoster(
       ctx: PosterCanvasCtx,
+      posterHeight: number,
       coverImg: WechatMiniprogram.Image | null,
-      beforeImg: WechatMiniprogram.Image | null,
+      strips: LoadedStrip[],
+      totalPhotos: number,
       qrImg: WechatMiniprogram.Image | null,
       qrKind: '' | 'wxacode' | 'wechat',
     ) {
       // Warm linen canvas backdrop
       ctx.fillStyle = '#F3ECE0'
-      ctx.fillRect(0, 0, logicalWidth, logicalHeight)
+      ctx.fillRect(0, 0, logicalWidth, posterHeight)
 
-      // Outer editorial card
-      const cardX = 14
-      const cardY = 14
-      const cardW = logicalWidth - 28
-      const cardH = logicalHeight - 28
-      fillRoundedRect(ctx, cardX, cardY, cardW, cardH, 18, '#FFFDFA', '#E2D9CA', 1)
+      // Outer editorial card with generous breathing room
+      const cardX = 16
+      const cardY = 16
+      const cardW = logicalWidth - 32
+      const cardH = posterHeight - 32
+      fillRoundedRect(ctx, cardX, cardY, cardW, cardH, 18, '#FFFDFA', '#E5DDD0', 1)
 
-      const padX = cardX + 18
-      const contentW = cardW - 36
+      const padX = cardX + 20
+      const contentW = cardW - 40
 
-      // Header: Brand seal + shop name + mode badge
-      fillRoundedRect(ctx, padX, cardY + 18, 28, 28, 8, '#30372D')
+      // Header: Brand seal + shop name + subtle mode pill
+      fillRoundedRect(ctx, padX, cardY + 20, 26, 26, 7, '#30372D')
       ctx.fillStyle = '#FFFDFA'
-      ctx.font = '600 15px sans-serif'
+      ctx.font = '600 14px sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText('闰', padX + 14, cardY + 32.5)
+      ctx.fillText('闰', padX + 13, cardY + 33.5)
 
       ctx.textAlign = 'left'
       ctx.fillStyle = '#2B231D'
-      ctx.font = '600 15px sans-serif'
+      ctx.font = '600 14px sans-serif'
       const shopTitle = (this.data.shopName || '闰姐的沙发衣橱').slice(0, 14)
-      ctx.fillText(shopTitle, padX + 36, cardY + 32.5)
+      ctx.fillText(shopTitle, padX + 34, cardY + 33.5)
 
       const badgeLabel =
         this.data.mode === 'fabric' ? '布料样本' : this.data.mode === 'shop' ? '手工定制' : '实拍换新'
-      fillRoundedRect(ctx, padX + contentW - 68, cardY + 20, 68, 24, 12, '#EAF0E4')
+      fillRoundedRect(ctx, padX + contentW - 64, cardY + 22, 64, 22, 11, '#EAF0E4')
       ctx.fillStyle = '#4C6551'
-      ctx.font = '500 11px sans-serif'
+      ctx.font = '500 10px sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillText(badgeLabel, padX + contentW - 34, cardY + 32.5)
+      ctx.fillText(badgeLabel, padX + contentW - 32, cardY + 33.5)
 
-      // 4:3 cover photo frame
+      // Calm editorial photo stage (1 hero, 2-photo Before/After, or max 3-photo strip)
       const photoX = padX
-      const photoY = cardY + 58
-      const photoW = contentW
-      const photoH = Math.round((contentW * 3) / 4) // ~233px
-      fillRoundedRect(ctx, photoX, photoY, photoW, photoH, 14, '#E8E0D2')
-      if (coverImg) {
-        drawCoverImage(ctx, coverImg, photoX, photoY, photoW, photoH, 14)
+      const photoY = cardY + 60
+      let photoBottomY = photoY
+
+      if (strips.length === 0) {
+        const photoH = 228
+        fillRoundedRect(ctx, photoX, photoY, contentW, photoH, 12, '#E8E0D2')
+        if (coverImg) {
+          drawCoverImage(ctx, coverImg, photoX, photoY, contentW, photoH, 12)
+        }
+        if (totalPhotos > 1) {
+          drawBottomRightPill(ctx, photoX, photoY, contentW, photoH, '共 ' + totalPhotos + ' 张实拍')
+        }
+        photoBottomY = photoY + photoH
+      } else if (strips.length === 1) {
+        const heroH = 166
+        const gap = 10
+        const secondH = 122
+        const secondY = photoY + heroH + gap
+
+        fillRoundedRect(ctx, photoX, photoY, contentW, heroH, 12, '#E8E0D2')
+        if (coverImg) {
+          drawCoverImage(ctx, coverImg, photoX, photoY, contentW, heroH, 12)
+        }
+        if (strips[0].isBefore) {
+          drawPillBadge(ctx, photoX + contentW - 50, photoY + 8, '换套后', 'rgba(76,101,81,0.90)', '#FFFAF2')
+        }
+
+        fillRoundedRect(ctx, photoX, secondY, contentW, secondH, 12, '#E8E0D2')
+        drawCoverImage(ctx, strips[0].img, photoX, secondY, contentW, secondH, 12)
+        if (strips[0].isBefore) {
+          drawPillBadge(ctx, photoX + 8, secondY + 8, '换套前', 'rgba(34,27,22,0.78)', '#FFFAF2')
+        }
+        if (totalPhotos > 2) {
+          drawBottomRightPill(ctx, photoX, secondY, contentW, secondH, '共 ' + totalPhotos + ' 张实拍')
+        }
+        photoBottomY = secondY + secondH
+      } else {
+        const heroH = 188
+        const gap = 8
+        const stripY = photoY + heroH + gap
+        const stripH = 102
+        const tileW = (contentW - gap) / 2
+
+        fillRoundedRect(ctx, photoX, photoY, contentW, heroH, 12, '#E8E0D2')
+        if (coverImg) {
+          drawCoverImage(ctx, coverImg, photoX, photoY, contentW, heroH, 12)
+        }
+
+        fillRoundedRect(ctx, photoX, stripY, tileW, stripH, 10, '#E8E0D2')
+        drawCoverImage(ctx, strips[0].img, photoX, stripY, tileW, stripH, 10)
+
+        const secondX = photoX + tileW + gap
+        fillRoundedRect(ctx, secondX, stripY, tileW, stripH, 10, '#E8E0D2')
+        drawCoverImage(ctx, strips[1].img, secondX, stripY, tileW, stripH, 10)
+
+        if (totalPhotos > 3) {
+          drawBottomRightPill(ctx, secondX, stripY, tileW, stripH, '+' + (totalPhotos - 3) + ' 张')
+        }
+        photoBottomY = stripY + stripH
       }
 
-      // Optional before/after comparison inset card
-      if (beforeImg) {
-        const insetW = 92
-        const insetH = 68
-        const insetX = photoX + 10
-        const insetY = photoY + photoH - insetH - 10
-        fillRoundedRect(ctx, insetX - 3, insetY - 3, insetW + 6, insetH + 6, 11, '#FFFDFA')
-        drawCoverImage(ctx, beforeImg, insetX, insetY, insetW, insetH, 8)
-        fillRoundedRect(ctx, insetX + 6, insetY + insetH - 22, 42, 17, 8, 'rgba(34,27,22,0.74)')
-        ctx.fillStyle = '#FFFAF2'
-        ctx.font = '500 10px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.fillText('换套前', insetX + 27, insetY + insetH - 13)
-
-        fillRoundedRect(ctx, photoX + photoW - 54, photoY + 10, 44, 18, 9, 'rgba(76,101,81,0.88)')
-        ctx.fillStyle = '#FFFAF2'
-        ctx.fillText('换套后', photoX + photoW - 32, photoY + 19.5)
-      }
+      const footerY = cardY + cardH - 104
 
       // Title
       ctx.textAlign = 'left'
@@ -419,53 +697,48 @@ Component({
       ctx.fillStyle = '#2B231D'
       ctx.font = '600 18px sans-serif'
       const titleLines = wrapTextLines(ctx, this.data.title || '闰姐手工沙发套换新', contentW, 2)
-      let cursorY = photoY + photoH + 14
+      let cursorY = photoBottomY + 18
       for (const line of titleLines) {
         ctx.fillText(line, padX, cursorY)
         cursorY += 24
       }
 
-      // Tags row (up to 3 pills)
+      // Tags row (up to 2 soft linen pills)
       const tags = (Array.isArray(this.data.tags) ? this.data.tags : [])
         .map((t) => String(t || '').trim())
         .filter(Boolean)
-        .slice(0, 3)
+        .slice(0, 2)
       if (tags.length) {
         cursorY += 2
         let tagX = padX
         ctx.font = '500 11px sans-serif'
         ctx.textBaseline = 'middle'
         for (const tag of tags) {
-          const w = Math.min(110, Math.ceil(ctx.measureText(tag).width) + 18)
+          const w = Math.min(120, Math.ceil(ctx.measureText(tag).width) + 18)
           if (tagX + w > padX + contentW) break
-          fillRoundedRect(ctx, tagX, cursorY, w, 22, 6, '#F1EAE0')
+          fillRoundedRect(ctx, tagX, cursorY, w, 20, 6, '#F4EFE6')
           ctx.fillStyle = '#6A5B50'
-          ctx.fillText(tag, tagX + 9, cursorY + 11.5)
+          ctx.fillText(tag, tagX + 9, cursorY + 10.5)
           tagX += w + 6
         }
-        cursorY += 28
+        cursorY += 26
       }
 
-      // Brief description / subtitle
+      // Crisp 1-line subtitle
       const subText = (this.data.subtitle || this.data.tagline || '').trim()
-      if (subText && cursorY < cardY + cardH - 134) {
+      if (subText && cursorY <= footerY - 22) {
         ctx.font = '400 12px sans-serif'
         ctx.textBaseline = 'top'
-        ctx.fillStyle = '#6E6257'
-        const maxSubLines = cursorY + 38 < cardY + cardH - 122 ? 2 : 1
-        const subLines = wrapTextLines(ctx, subText, contentW, maxSubLines)
-        for (const line of subLines) {
-          ctx.fillText(line, padX, cursorY)
-          cursorY += 17
-        }
+        ctx.fillStyle = '#786D63'
+        const subLines = wrapTextLines(ctx, subText, contentW, 1)
+        if (subLines[0]) ctx.fillText(subLines[0], padX, cursorY)
       }
 
-      // Dashed divider before footer
-      const footerY = cardY + cardH - 108
+      // Delicate dashed divider before footer
       ctx.save()
-      ctx.strokeStyle = '#E2D9CA'
+      ctx.strokeStyle = '#E5DDD0'
       ctx.lineWidth = 1
-      ctx.setLineDash([4, 4])
+      ctx.setLineDash([3, 4])
       ctx.beginPath()
       ctx.moveTo(padX, footerY)
       ctx.lineTo(padX + contentW, footerY)
@@ -473,7 +746,7 @@ Component({
       ctx.restore()
 
       // Footer QR box on right
-      const qrBoxSize = 82
+      const qrBoxSize = 78
       const qrBoxX = padX + contentW - qrBoxSize
       const qrBoxY = footerY + 13
       fillRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 10, '#FFFFFF', '#E5DDD0', 1)
@@ -482,7 +755,7 @@ Component({
       } else {
         fillRoundedRect(ctx, qrBoxX + 10, qrBoxY + 10, qrBoxSize - 20, qrBoxSize - 20, 8, '#30372D')
         ctx.fillStyle = '#FFFDFA'
-        ctx.font = '600 22px sans-serif'
+        ctx.font = '600 20px sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText('闰', qrBoxX + qrBoxSize / 2, qrBoxY + qrBoxSize / 2)
@@ -496,7 +769,9 @@ Component({
       ctx.font = '600 13px sans-serif'
       const prompt =
         qrKind === 'wxacode'
-          ? '长按识别小程序码 · 看实拍细节'
+          ? totalPhotos > 1
+            ? '长按识别小程序码 · 看全套实拍'
+            : '长按识别小程序码 · 看实拍细节'
           : qrKind === 'wechat'
             ? '长按加闰姐微信 · 咨询定做'
             : '搜小程序「闰姐的沙发衣橱」'
@@ -504,21 +779,21 @@ Component({
       ctx.fillText(promptLines[0] || '', padX, qrBoxY + 2)
 
       ctx.font = '400 11px sans-serif'
-      ctx.fillStyle = '#706B61'
-      let infoY = qrBoxY + 24
+      ctx.fillStyle = '#786D63'
+      let infoY = qrBoxY + 25
       const infoRows: string[] = []
       if (this.data.phone) infoRows.push('电话：' + this.data.phone)
       if (this.data.wechatId) infoRows.push('微信：' + this.data.wechatId)
-      if (this.data.serviceArea && !this.data.serviceArea.includes('待闰姐补充')) {
+      if (hasServiceArea(this.data.serviceArea)) {
         infoRows.push(this.data.serviceArea)
       } else if (infoRows.length === 0) {
         infoRows.push('按沙发实测尺寸一针一线定制')
       }
-      for (const row of infoRows.slice(0, 3)) {
+      for (const row of infoRows.slice(0, 2)) {
         const line = wrapTextLines(ctx, row, infoW, 1)[0]
         if (line) {
           ctx.fillText(line, padX, infoY)
-          infoY += 17
+          infoY += 18
         }
       }
     },

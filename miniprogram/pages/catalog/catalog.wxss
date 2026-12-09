@@ -4,13 +4,18 @@ page {
   height: auto !important;
 }
 .catalog-page {
-  padding: 4px 14px 24px;
+  padding: 0 14px 24px;
 }
 .catalog-controls {
-  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 -14px;
+  padding: 4px 14px 8px;
   border: 0;
+  border-bottom: 1px solid rgba(226, 217, 202, 0.72);
   border-radius: 0;
-  background: transparent;
+  background: var(--paper);
 }
 .catalog-top {
   display: flex;
@@ -31,8 +36,8 @@ page {
   position: relative;
   flex: none;
   width: auto !important;
-  height: 38px;
-  min-height: 38px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 2px;
   border-radius: 0;
   color: var(--muted);
@@ -68,7 +73,7 @@ page {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .catalog-search {
   flex: 1;
@@ -76,8 +81,8 @@ page {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  min-height: 38px;
+  height: 44px;
+  min-height: 44px;
   margin: 0;
   padding: 0 12px;
   border-radius: 999px;
@@ -88,7 +93,7 @@ page {
 .catalog-search input {
   flex: 1;
   min-width: 0;
-  height: 36px;
+  height: 40px;
   border: 0;
   padding: 0;
   background: transparent;
@@ -115,9 +120,9 @@ page {
   transform: rotate(45deg);
 }
 .catalog-search button.link {
-  min-width: 36px;
-  min-height: 36px;
-  height: 36px;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
   padding: 0 4px;
 }
 .catalog-search-row button.filter-trigger {
@@ -127,9 +132,9 @@ page {
   flex: 0 0 auto;
   gap: 5px;
   width: auto !important;
-  max-width: 112px;
-  height: 38px;
-  min-height: 38px;
+  max-width: 118px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 11px;
   border: 1px solid #e4dccd;
   border-radius: 999px;
@@ -139,11 +144,25 @@ page {
   box-shadow: 0 1px 4px rgba(48, 55, 45, 0.03);
   white-space: nowrap;
 }
+.quick-filters-wrap {
+  position: relative;
+  margin-top: 6px;
+}
+.quick-filters-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(90deg, rgba(242, 237, 228, 0), var(--paper));
+  pointer-events: none;
+}
 .quick-filters {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
-  margin-top: 8px;
+  margin-top: 0;
   box-sizing: border-box;
   scrollbar-width: none;
 }
@@ -157,20 +176,20 @@ page {
   flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
-  padding: 0;
+  padding: 0 24px 0 0;
 }
 .quick-filters button.quick-chip {
   flex: 0 0 auto;
-  height: 30px;
-  min-height: 30px;
-  padding: 0 11px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
   border-radius: 999px;
   border: 0;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
-  line-height: 30px;
+  line-height: 36px;
 }
 .quick-filters button.quick-chip.active {
   background: #e5ece0;

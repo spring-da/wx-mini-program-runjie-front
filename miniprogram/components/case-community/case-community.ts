@@ -37,7 +37,11 @@ function state(instance: object): CommunityState {
 }
 
 Component({
-  properties: { caseId: { type: String, value: '' } },
+  properties: {
+    caseId: { type: String, value: '' },
+    showPoster: { type: Boolean, value: false },
+    showWechat: { type: Boolean, value: false },
+  },
   data: {
     activity: {
       likeCount: 0,
@@ -81,6 +85,12 @@ Component({
     },
   },
   methods: {
+    triggerPoster() {
+      this.triggerEvent('poster')
+    },
+    triggerWechat() {
+      this.triggerEvent('wechat')
+    },
     async loadPage(offset?: number): Promise<void> {
       offset ??= this.data.offset
       if (!this.data.caseId || this.data.sending || this.data.reacting) return

@@ -55,16 +55,16 @@ button.editor-photo {
 .editor-style-chips button.style-preset {
   width: auto !important;
   min-width: 0;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 12px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 13px;
   margin: 0;
   border-radius: 999px;
   border: 1px solid var(--line, #e2d9ca);
   background: var(--surface, #fffdf9);
   color: var(--muted, #6a5b50);
   font-size: 13px;
-  line-height: 32px;
+  line-height: 36px;
   font-weight: 500;
 }
 .editor-style-chips button.style-preset.active {

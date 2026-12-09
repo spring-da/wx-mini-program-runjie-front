@@ -53,6 +53,27 @@
   overflow-wrap: anywhere;
   font-weight: 500;
 }
+.inquiry-fact button.inquiry-reference-link {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 0;
+  margin: -10px 0 !important;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--brand);
+  white-space: normal;
+  line-height: 1.5;
+}
+.textarea-counter {
+  margin-top: -6px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .inquiry-needs {
   padding: 11px 12px;
   border-radius: 12px;

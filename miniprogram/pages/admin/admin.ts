@@ -81,6 +81,7 @@ Page({
     locking: false,
     password: '',
     passwordFocused: false,
+    showPassword: false,
     error: '',
     filters: [
       { value: '', label: '全部' },
@@ -161,6 +162,7 @@ Page({
       loading: false,
       password: '',
       passwordFocused: false,
+      showPassword: false,
     })
     if (this.data.section !== 'home') wx.setNavigationBarTitle({ title: sectionTitles.home })
   },
@@ -174,13 +176,17 @@ Page({
   passwordInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.setData({ password: e.detail.value, error: '' })
   },
+  togglePassword() {
+    this.setData({ showPassword: !this.data.showPassword })
+  },
   async unlock() {
     if (this.data.unlocking || this.data.locking || !this.data.password) return
     const password = this.data.password
     const sequence = this.loadSequence
-    this.setData({ unlocking: true, password: '', passwordFocused: false, error: '' })
+    this.setData({ unlocking: true, passwordFocused: false, error: '' })
     try {
       await unlockAdmin(password)
+      if (sequence === this.loadSequence) this.setData({ password: '', showPassword: false })
     } catch (e) {
       if (sequence === this.loadSequence) this.setData({ error: message(e) })
       return
@@ -324,17 +330,27 @@ Page({
   resetPage(debounce = false) {
     this.cancelSearch()
     this.loadSequence++
-    this.setData({
-      pageOffset: 0,
-      pageNumber: 1,
-      hasMore: false,
-      filteredOrders: [],
-      filteredComments: [],
-      filteredContents: [],
-      moderationLogs: [],
-      loading: true,
-      error: '',
-    })
+    if (debounce) {
+      this.setData({
+        pageOffset: 0,
+        pageNumber: 1,
+        hasMore: false,
+        loading: true,
+        error: '',
+      })
+    } else {
+      this.setData({
+        pageOffset: 0,
+        pageNumber: 1,
+        hasMore: false,
+        filteredOrders: [],
+        filteredComments: [],
+        filteredContents: [],
+        moderationLogs: [],
+        loading: true,
+        error: '',
+      })
+    }
     if (!debounce) return this.load()
     this.searchTimer = setTimeout(() => { void this.load() }, 250)
   },
@@ -365,6 +381,10 @@ Page({
     this.setData({ search: '', status: '' })
     return this.resetPage()
   },
+  clearOrderSearch() {
+    this.setData({ search: '' })
+    return this.resetPage()
+  },
   commentSearch(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.setData({ commentQuery: e.detail.value })
     return this.resetPage(true)
@@ -375,6 +395,10 @@ Page({
   },
   clearCommentFilter() {
     this.setData({ commentQuery: '', commentRole: '' })
+    return this.resetPage()
+  },
+  clearCommentSearch() {
+    this.setData({ commentQuery: '' })
     return this.resetPage()
   },
   openCommentCase(e: WechatMiniprogram.BaseEvent) {
@@ -468,6 +492,10 @@ Page({
     this.setData({ contentQuery: '', publication: '' })
     return this.resetPage()
   },
+  clearContentSearch() {
+    this.setData({ contentQuery: '' })
+    return this.resetPage()
+  },
   order(e: WechatMiniprogram.BaseEvent) {
     wx.navigateTo({
       url: '/pages/admin-order/admin-order?id=' + encodeURIComponent(e.currentTarget.dataset.id),
@@ -523,6 +551,10 @@ Page({
     if (tab !== this.data.moderationTab) this.setData({ moderationTab: tab })
   },
   clearModerationFilter() {
+    this.setData({ moderationQuery: '' })
+    return this.resetPage()
+  },
+  clearModerationSearch() {
     this.setData({ moderationQuery: '' })
     return this.resetPage()
   },

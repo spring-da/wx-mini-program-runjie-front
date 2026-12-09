@@ -38,3 +38,94 @@ button.shop-qr-remove {
 .notify-result {
   color: var(--sage);
 }
+.home-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.home-cover-thumb {
+  width: 72px;
+  height: 54px;
+  flex: 0 0 72px;
+  border-radius: 10px;
+  background: #edf0e7;
+  display: block;
+}
+.home-cover-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-cover-icon {
+  width: 24px;
+  height: 24px;
+}
+.home-cover-copy {
+  flex: 1;
+  min-width: 0;
+}
+.home-cover-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-cover-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+button.home-cover-clear {
+  color: #8a422c;
+  padding: 0 4px;
+  min-width: 0 !important;
+}
+button.case-pick-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100% !important;
+  min-height: 56px;
+  margin: 0 0 8px !important;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+  line-height: 1.4;
+}
+button.case-pick-option.selected {
+  border-color: var(--sage);
+  background: #eef3ea;
+}
+.case-pick-thumb {
+  width: 56px;
+  height: 42px;
+  flex: 0 0 56px;
+  border-radius: 8px;
+  background: #eae3d7;
+}
+.case-pick-copy {
+  flex: 1;
+  min-width: 0;
+}
+.case-pick-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.case-pick-check {
+  flex: none;
+  color: var(--sage);
+  font-size: 16px;
+  font-weight: 600;
+}

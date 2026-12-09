@@ -89,6 +89,13 @@ Page({
     this.setData({ 'form.category': this.data.categories[Number(e.detail.value)] })
     this.changed('category')
   },
+  chooseCategoryChip(e: WechatMiniprogram.BaseEvent) {
+    if (this.data.busy) return
+    const value = String(e.currentTarget.dataset.category || '')
+    if (!value || value === this.data.form.category) return
+    this.setData({ 'form.category': value })
+    this.changed('category')
+  },
   chooseStyle(e: WechatMiniprogram.CustomEvent) {
     if (this.data.busy) return
     const value = String(e.currentTarget.dataset.style || '')
@@ -179,7 +186,7 @@ Page({
   },
   previewCase() {
     const { busy, form, ready, uploading } = this.data
-    if (!ready || busy || uploading || form.kind !== 'case') return
+    if (!ready || busy || uploading) return
     wx.navigateTo({
       url: '/pages/detail/detail?preview=1',
       success: ({ eventChannel }) => eventChannel.emit('casePreview', form),

@@ -50,6 +50,7 @@ Page({
     sheetVisible: false,
     posterOpen: false,
     posterTags: ['量体打版', '全拆可洗', '线下选布'],
+    posterImages: [] as string[],
     backGuard: false,
   },
   loadedVersion: '',
@@ -89,6 +90,7 @@ Page({
         this.data.caseCover,
         this.data.fabricCover,
         this.data.settings.wechatQr?.url || '',
+        this.data.settings.homeCaseCover?.url || '',
       ])
     )
       return this.load()
@@ -226,7 +228,16 @@ Page({
             heroSlides,
             heroIndex: Math.max(0, heroSlides.findIndex((slide) => slide.id === activeId)),
             failedHero: (custom.length ? carouselResult : casesResult).status === 'fulfilled' ? {} : this.data.failedHero,
-            caseCover: casesResult.status === 'fulfilled' ? cover(cases[1] || cases[0]) : this.data.caseCover,
+            caseCover: (() => {
+              const configured = settings.homeCaseCover?.thumbnailUrl || settings.homeCaseCover?.url || ''
+              if (configured) return configured
+              if (casesResult.status !== 'fulfilled') return this.data.caseCover
+              const autoCase =
+                cases.find((item) => cover(item) && cover(item) !== heroSlides[0]?.src) ||
+                cases[1] ||
+                cases[0]
+              return cover(autoCase)
+            })(),
             fabricCover: fabricResult.status === 'fulfilled'
               ? cover(fabricResult.value.find((item) => !item.id.startsWith('c_debug_')))
               : this.data.fabricCover,
@@ -292,12 +303,23 @@ Page({
     this.setData({ sheet: 'about', sheetVisible: true })
     syncOverlayBackGuard(this, HOME_TAB, true)
   },
+  openShareSheet() {
+    this.setData({ sheet: 'share', sheetVisible: true })
+    syncOverlayBackGuard(this, HOME_TAB, true)
+  },
   closeSheet() {
     this.setData({ sheetVisible: false })
     syncOverlayBackGuard(this, HOME_TAB, this.data.posterOpen)
   },
+  posterSlides(): string[] {
+    const slides = this.data.heroSlides || []
+    const active = slides[this.data.heroIndex]
+    const ordered = active ? [active, ...slides.filter((_, idx) => idx !== this.data.heroIndex)] : slides
+    const urls = ordered.map((slide) => slide.photo?.thumbnailUrl || slide.photo?.url || slide.src).filter(Boolean)
+    return urls.length ? urls : this.data.caseCover ? [this.data.caseCover] : []
+  },
   openPoster() {
-    this.setData({ sheetVisible: false, posterOpen: true })
+    this.setData({ sheetVisible: false, posterOpen: true, posterImages: this.posterSlides() })
     syncOverlayBackGuard(this, HOME_TAB, true)
   },
   closePoster() {

@@ -1,1 +1,6 @@
-{ "navigationBarTitleText": "需求与回复" }
+{
+  "navigationBarTitleText": "需求与回复",
+  "usingComponents": {
+    "bottom-sheet": "/components/bottom-sheet/bottom-sheet"
+  }
+}

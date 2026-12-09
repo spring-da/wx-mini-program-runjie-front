@@ -1,5 +1,5 @@
 import { adminApi, api, chooseUploads, message, preview } from '../../services/api'
-import { Settings, defaultSettings, hasServiceArea, imageLinksNeedRefresh, validPhone } from '../../services/models'
+import { Content, Settings, defaultSettings, hasServiceArea, imageLinksNeedRefresh, validPhone } from '../../services/models'
 import { markUpdated } from '../../services/updates'
 import { guardUnsavedChanges } from '../../utils/unsaved'
 
@@ -26,6 +26,10 @@ Page({
     errorField: '',
     section: 'home',
     sections,
+    casePickerOpen: false,
+    caseOptions: [] as Content[],
+    loadingCases: false,
+    casePickerError: '',
     error: '',
     states: [
       { id: 'open', text: '欢迎咨询' },
@@ -34,6 +38,7 @@ Page({
     ],
   },
   disposed: false,
+  initialHomeCaseId: '',
   onLoad(q?: Record<string, string | undefined>) {
     const section = q?.section
     if (section && sections.some((item) => item.id === section)) this.setData({ section })
@@ -47,6 +52,7 @@ Page({
     try {
       const session = await adminApi<{ unlocked: boolean; notifyConfigured?: boolean }>('/admin/session')
       const form = await api<Settings>('/settings')
+      this.initialHomeCaseId = form.homeCaseId || ''
       this.setData({
         form,
         notifyConfigured: !!session?.notifyConfigured,
@@ -89,6 +95,56 @@ Page({
     if (!this.data.form.wechatQrMediaId && !this.data.form.wechatQr) return
     this.setData({ 'form.wechatQrMediaId': '', 'form.wechatQr': null })
     this.changed('wechatQrMediaId')
+  },
+  async openHomeCasePicker() {
+    if (this.data.busy) return
+    this.setData({ casePickerOpen: true, casePickerError: '' })
+    if (this.data.caseOptions.length || this.data.loadingCases) return
+    this.setData({ loadingCases: true })
+    try {
+      const list = await api<Content[]>('/content?kind=case&view=cover&limit=30')
+      if (!this.disposed) {
+        this.setData({ caseOptions: list.filter((item) => item.images && item.images.length > 0) })
+      }
+    } catch (e) {
+      if (!this.disposed) this.setData({ casePickerError: message(e) })
+    } finally {
+      if (!this.disposed) this.setData({ loadingCases: false })
+    }
+  },
+  closeHomeCasePicker() {
+    this.setData({ casePickerOpen: false })
+  },
+  selectHomeCase(e: WechatMiniprogram.BaseEvent) {
+    const id = String(e.currentTarget.dataset.id || '')
+    if (!id) {
+      this.setData({
+        'form.homeCaseId': '',
+        'form.homeCaseTitle': '',
+        'form.homeCaseCover': null,
+        casePickerOpen: false,
+      })
+      this.changed('homeCaseId')
+      return
+    }
+    const chosen = this.data.caseOptions.find((item) => item.id === id)
+    if (!chosen) return
+    this.setData({
+      'form.homeCaseId': chosen.id,
+      'form.homeCaseTitle': chosen.title,
+      'form.homeCaseCover': chosen.images[0] || null,
+      casePickerOpen: false,
+    })
+    this.changed('homeCaseId')
+  },
+  clearHomeCase() {
+    if (this.data.busy || !this.data.form.homeCaseId) return
+    this.setData({
+      'form.homeCaseId': '',
+      'form.homeCaseTitle': '',
+      'form.homeCaseCover': null,
+    })
+    this.changed('homeCaseId')
   },
   async previewQr() {
     const qr = this.data.form.wechatQr
@@ -166,16 +222,25 @@ Page({
     }
     this.setData({ busy: true, error: '', errorField: '' })
     try {
-      const { wechatQr: _qr, ...payload } = this.data.form
+      const {
+        wechatQr: _qr,
+        homeCaseCover: _hc,
+        homeCaseTitle: _ht,
+        homeCaseId: rawHomeCaseId,
+        ...payload
+      } = this.data.form
+      const homeCaseId = (rawHomeCaseId || '').trim()
       const form = await adminApi<Settings>('/admin/settings', 'PUT', {
         ...payload,
         name,
         phone,
         wechatId,
         wechatQrMediaId,
+        ...(homeCaseId || this.initialHomeCaseId ? { homeCaseId } : {}),
       })
       markUpdated('settings')
       if (this.disposed) return
+      this.initialHomeCaseId = form.homeCaseId || ''
       this.setData({ form, serviceAreaReady: hasServiceArea(form.serviceArea), dirty: false, fieldFocused: false })
       guardUnsavedChanges(false)
       wx.showToast({ title: '店铺资料已更新', icon: 'success' })

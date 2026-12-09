@@ -10,6 +10,40 @@
   font-size: 20px;
   font-weight: 600;
 }
+.blocked-banner {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #f8eae5;
+  border: 1px solid #e6c6bb;
+  color: #8c3d29;
+  font-size: 12px;
+  font-weight: 500;
+}
+button.admin-reference-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 0;
+  font-size: 13px;
+  color: var(--brand);
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+}
+.reply-history-inline {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5efe5;
+}
+.reply-history-title {
+  margin-bottom: 6px;
+  font-weight: 500;
+}
 .reply-contact {
   display: flex;
   flex-wrap: wrap;
@@ -100,16 +134,16 @@ button.copy-phone-link {
 button.note-preset {
   width: auto !important;
   min-width: 0;
-  height: 32px;
-  min-height: 32px;
-  padding: 0 10px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
   margin: 0 !important;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: #f8f3eb;
   color: var(--muted);
   font-size: 12px;
-  line-height: 30px;
+  line-height: 34px;
 }
 .manage-field .note-input {
   height: 86px;

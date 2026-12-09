@@ -18,6 +18,9 @@ export interface Settings {
   wechatId?: string
   wechatQrMediaId?: string
   wechatQr?: Media | null
+  homeCaseId?: string
+  homeCaseTitle?: string
+  homeCaseCover?: Media | null
 }
 export interface AdminCaseComment {
   id: string
@@ -266,14 +269,19 @@ export const defaultSettings: Settings = {
   introduction:
     '闰姐在家做沙发套，一针一线认真做。先看看换新案例，聊清布料、尺寸和价格，再安排制作。',
   phone: '',
-  serviceArea: '服务区域待闰姐补充，请先咨询',
+  serviceArea: '可预约上门量尺寸，点此查看服务说明',
   contactHours: '做活时回复可能稍慢，请耐心等待',
   bookingStatus: 'open',
   bookingNotice: '先聊需求，再确认报价与工期',
 }
 export function hasServiceArea(value?: string): boolean {
   const area = value?.trim()
-  return !!area && area !== defaultSettings.serviceArea && !area.startsWith('调试服务区域')
+  return (
+    !!area &&
+    area !== defaultSettings.serviceArea &&
+    !area.includes('待闰姐补充') &&
+    !area.startsWith('调试服务区域')
+  )
 }
 
 export function publicSettings(settings: Settings): Settings {

@@ -1,4 +1,4 @@
-import { api, message, call, preview, chooseUploads, confirm, preparePhotoPreviews } from '../../services/api'
+import { api, copyWechat, message, call, preview, chooseUploads, confirm, preparePhotoPreviews, savePublicImage } from '../../services/api'
 import {
   InquiryLocation, Media, Order, Settings, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, presentInquiry, validPhone,
 } from '../../services/models'
@@ -17,6 +17,7 @@ Page({
     scrollTarget: '',
     editPhone: '',
     editVillage: '',
+    editNeeds: '',
     editLocation: null as InquiryLocation | null,
     choosingLocation: false,
     editError: '',
@@ -24,6 +25,7 @@ Page({
     newPhotos: [] as Media[],
     uploading: false,
     saving: false,
+    wechatSheet: false,
     photoLimit: maxConsultationPhotos,
   },
   id: '',
@@ -31,7 +33,7 @@ Page({
   pendingLoad: null as Promise<boolean> | null,
   pendingSettings: null as Promise<void> | null,
   photoLoadSequence: 0,
-  editBase: null as Pick<Order, 'version' | 'phone' | 'village' | 'location'> | null,
+  editBase: null as Pick<Order, 'version' | 'phone' | 'village' | 'location' | 'needs'> | null,
   onLoad(q: Record<string, string | undefined>) {
     this.id = q.id || ''
   },
@@ -46,6 +48,9 @@ Page({
     } finally {
       if (this.active) this.setData({ refreshing: false })
     }
+  },
+  onHide() {
+    if (this.data.wechatSheet) this.setData({ wechatSheet: false })
   },
   onUnload() {
     this.active = false
@@ -100,15 +105,21 @@ Page({
   openEdit() {
     const order = this.data.order
     if (!order?.canSupplement || this.data.editing) return
-    this.editBase = { version: order.version, phone: order.phone, village: order.village, location: order.location }
-    this.setData({ editing: true, editPhone: order.phone, editVillage: order.village, editLocation: order.location ?? null }, () => {
+    this.editBase = { version: order.version, phone: order.phone, village: order.village, location: order.location, needs: order.needs || '' }
+    this.setData({
+      editing: true,
+      editPhone: order.phone,
+      editVillage: order.village,
+      editNeeds: order.needs || '',
+      editLocation: order.location ?? null,
+    }, () => {
       if (this.active && this.data.editing) this.setData({ scrollTarget: 'supplement-inquiry' })
     })
   },
   resetEdit() {
     this.editBase = null
     this.setData({
-      editing: false, scrollTarget: '', editPhone: '', editVillage: '', editLocation: null,
+      editing: false, scrollTarget: '', editPhone: '', editVillage: '', editNeeds: '', editLocation: null,
       newPhotos: [], editError: '', editDirty: false,
     })
     guardUnsavedChanges(false)
@@ -118,20 +129,26 @@ Page({
     if (this.data.editDirty && !(await confirm('这次修改的资料将不会保存。', '取消本次修改'))) return
     if (this.active) this.resetEdit()
   },
-  setEdit(editPhone: string, newPhotos: Media[], editVillage?: string, editLocation?: InquiryLocation | null) {
+  setEdit(editPhone: string, newPhotos: Media[], editVillage?: string, editLocation?: InquiryLocation | null, editNeeds?: string) {
     editVillage ??= this.data.editVillage
     if (editLocation === undefined) editLocation = this.data.editLocation
+    editNeeds ??= this.data.editNeeds
     const editDirty = !!this.editBase && (editPhone.trim() !== this.editBase.phone ||
-      editVillage.trim() !== this.editBase.village || !sameInquiryLocation(editLocation, this.editBase.location ?? null) ||
+      editVillage.trim() !== this.editBase.village ||
+      editNeeds.trim() !== (this.editBase.needs || '').trim() ||
+      !sameInquiryLocation(editLocation, this.editBase.location ?? null) ||
       newPhotos.length > 0)
     if (editDirty !== this.data.editDirty) guardUnsavedChanges(editDirty)
-    this.setData({ editPhone, editVillage, editLocation, newPhotos, editDirty, editError: '' })
+    this.setData({ editPhone, editVillage, editNeeds, editLocation, newPhotos, editDirty, editError: '' })
   },
   editPhoneInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     if (!this.data.saving) this.setEdit(e.detail.value, this.data.newPhotos)
   },
   editVillageInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     if (!this.data.saving) this.setEdit(this.data.editPhone, this.data.newPhotos, e.detail.value)
+  },
+  editNeedsInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    if (!this.data.saving) this.setEdit(this.data.editPhone, this.data.newPhotos, this.data.editVillage, this.data.editLocation, e.detail.value)
   },
   async chooseLocation() {
     if (!this.data.editing || this.data.saving || this.data.choosingLocation) return
@@ -179,13 +196,15 @@ Page({
     preview(this.data.newPhotos, Number(e.currentTarget.dataset.index))
   },
   async saveEdit() {
-    const { order, editPhone, editVillage, editLocation, newPhotos, editDirty, saving, uploading, choosingLocation } = this.data
+    const { order, editPhone, editVillage, editNeeds, editLocation, newPhotos, editDirty, saving, uploading, choosingLocation } = this.data
     const base = this.editBase
     if (!base || !order?.canSupplement || !editDirty || saving || uploading || choosingLocation) return
     const phone = editPhone.trim()
     const phoneChanged = phone !== base.phone
     const village = editVillage.trim()
     const villageChanged = village !== base.village
+    const needs = editNeeds.trim()
+    const needsChanged = needs !== (base.needs || '').trim()
     const locationChanged = !sameInquiryLocation(editLocation, base.location ?? null)
     if (phoneChanged && !validPhone(phone)) {
       this.setData({ editError: '请填写有效的联系电话' })
@@ -207,6 +226,7 @@ Page({
         version: base.version,
         ...(phoneChanged ? { phone } : {}),
         ...(villageChanged ? { village } : {}),
+        ...(needsChanged ? { needs } : {}),
         ...(locationChanged ? { location: editLocation } : {}),
         mediaIds: newPhotos.map((image) => image.id),
       }, true)
@@ -222,12 +242,13 @@ Page({
       if (!this.active || !this.data.editing) return
       const latest = this.data.order
       if (status === 409 && latest && !this.data.error) {
-        this.editBase = { version: latest.version, phone: latest.phone, village: latest.village, location: latest.location }
+        this.editBase = { version: latest.version, phone: latest.phone, village: latest.village, location: latest.location, needs: latest.needs || '' }
         this.setEdit(
           phoneChanged ? editPhone : latest.phone,
           newPhotos.filter((image) => !latest.mediaIds?.includes(image.id)),
           villageChanged ? editVillage : latest.village,
           locationChanged ? editLocation : latest.location ?? null,
+          needsChanged ? editNeeds : latest.needs || '',
         )
         this.setData({ editError: '已载入最新资料，请核对后再保存。' })
       } else {
@@ -236,6 +257,33 @@ Page({
     } finally {
       if (this.active) this.setData({ saving: false })
     }
+  },
+  openReference() {
+    const id = this.data.order?.referenceId
+    if (id) wx.navigateTo({ url: '/pages/detail/detail?id=' + encodeURIComponent(id) })
+  },
+  openWechat() {
+    this.setData({ wechatSheet: true })
+  },
+  closeWechat() {
+    this.setData({ wechatSheet: false })
+  },
+  copyWechat() {
+    copyWechat(this.data.settings.wechatId)
+  },
+  async previewWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.load()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) await preview([fresh])
+  },
+  async saveWechatQr() {
+    const qr = this.data.settings.wechatQr
+    if (!qr) return
+    if (imageLinksNeedRefresh([qr.url])) await this.load()
+    const fresh = this.data.settings.wechatQr
+    if (this.active && fresh) await savePublicImage(fresh)
   },
   phone() {
     call(this.data.settings.phone)

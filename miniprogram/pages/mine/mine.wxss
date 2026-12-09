@@ -144,10 +144,18 @@ button.record-card {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+button.record-card.record-card-unread {
+  border-color: rgba(166, 76, 44, 0.34);
+}
 .record-card .badge {
   flex: 0 0 auto;
   font-size: 11px;
   padding: 3px 7px;
+}
+.record-card .badge.unread {
+  background: var(--brand);
+  color: #fffaf2;
+  font-weight: 600;
 }
 .record-description,
 .reply-preview {
@@ -166,6 +174,11 @@ button.record-card {
   border-radius: 8px;
   background: #f2f5ee;
   color: var(--sage);
+}
+.reply-preview.is-unread {
+  border-left: 3px solid var(--brand);
+  background: #faf1ea;
+  color: #7a3920;
 }
 .record-bottom {
   display: flex;

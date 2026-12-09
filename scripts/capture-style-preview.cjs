@@ -318,20 +318,21 @@ async function connect() {
             }
             if(${JSON.stringify(name)}==='detail-compare-split'){
               const stage=document.querySelector('.compare-stage');
+              const handleZone=document.querySelector('.compare-handle-zone');
               const divider=document.querySelector('.compare-divider');
               const beforeLayer=document.querySelector('.compare-before-layer');
               const tabs=[...document.querySelectorAll('.photo-comparison button')];
               const selectedSplit=document.querySelector('.comparison-button.selected[data-group="split"][aria-pressed="true"]');
               const header=document.querySelector('.detail-header');
-              const quickBar=document.querySelector('.detail-quick-bar');
-              const quickBtns=quickBar?[...quickBar.querySelectorAll('button')]:[];
+              const reactionBar=document.querySelector('.reaction-bar');
+              const reactionBtns=reactionBar?[...reactionBar.querySelectorAll('button')]:[];
               const bounds=el=>el.getBoundingClientRect();
-              if(!stage||!divider||!beforeLayer||!selectedSplit||document.querySelectorAll('.gallery-overlay').length!==1||bounds(stage).left>1||bounds(stage).right<innerWidth-1||bounds(stage).height<150)
+              if(!stage||!handleZone||bounds(handleZone).width<70||!divider||!beforeLayer||!selectedSplit||document.querySelectorAll('.gallery-overlay').length!==1||bounds(stage).left>1||bounds(stage).right<innerWidth-1||bounds(stage).height<150)
                 failures.push('split compare stage broken');
               if(tabs.length!==3||tabs.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
                 failures.push('comparison buttons clipped');
-              if(!quickBar||quickBtns.length!==2||bounds(quickBar).top<bounds(header).bottom-1||quickBtns.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
-                failures.push('detail quick action bar clipped or misaligned');
+              if(!reactionBar||document.querySelector('.detail-quick-bar')||reactionBtns.length!==4||bounds(reactionBar).top<bounds(header).bottom-1||reactionBtns.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1||Math.abs(bounds(b).top-bounds(reactionBtns[0]).top)>1))
+                failures.push('detail consolidated action bar clipped or wrapped');
             }
             if(${JSON.stringify(name)}==='detail-wechat-sheet'){
               const qr=document.querySelector('.detail-wechat-card .wechat-qr-image');
@@ -475,6 +476,9 @@ async function connect() {
                 const submitBounds=submit.getBoundingClientRect();
                 if(location.bottom>area.bottom+1)
                   failures.push('location panel is clipped on the first screen');
+                const tip=form.querySelector('.consult-tip')?.getBoundingClientRect();
+                if(innerHeight>=800&&tip&&tip.bottom>area.bottom+1)
+                  failures.push('consult tip is clipped on tall screen');
                 if(consent.right>submitBounds.left||Math.abs(consent.top-submitBounds.top)>3)
                   failures.push('privacy agreement and submit must share a row');
                 for(const button of screen.querySelectorAll('.consult-extras button,.submit-button')){

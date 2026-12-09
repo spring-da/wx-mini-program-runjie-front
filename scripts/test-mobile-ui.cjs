@@ -448,8 +448,266 @@ const event = (dataset) => ({ currentTarget: { dataset } })
   assert.equal(sheet.data.rendered, true, 'An earlier exit cannot dismiss a sheet after returning')
   componentDefinition.lifetimes.detached.call(sheet)
   assert.equal(calls.length, tabCalls, 'Sheet lifecycle never hides or shows native navigation')
+
+  // Batch 1-3 optimizations coverage:
+  // 1. consult.openPhotos() with 0 photos opens photo guide sheet instead of jumping straight to camera
+  consult.setData({ images: [], draftPhotoCount: 0, photosOpen: false })
+  consult.openPhotos()
+  assert.equal(consult.data.photosOpen, true, 'openPhotos opens guide sheet even when 0 photos')
+  consult.closePhotos()
+  assert.equal(consult.data.photosOpen, false)
+
+  // 2. Dual reference (case + fabric) preservation in consult
+  consult.setData({
+    reference: { id: '', title: '' },
+    referenceKind: '',
+    fabricReference: { id: '', title: '' },
+    submitting: false,
+    retryPending: false,
+  })
+  storage.set('rj_reference', { id: 'c_case_1', title: '米白转角换新' })
+  storage.set('rj_reference_kind', 'case')
+  consult.applyEntryIntent()
+  assert.equal(consult.data.reference.id, 'c_case_1')
+  assert.equal(consult.data.referenceKind, 'case')
+  storage.set('rj_reference', { id: 'c_fab_1', title: '亚麻暖米' })
+  storage.set('rj_reference_kind', 'fabric')
+  consult.applyEntryIntent()
+  assert.equal(consult.data.reference.id, 'c_case_1')
+  assert.equal(consult.data.fabricReference.id, 'c_fab_1')
+  assert.equal(storage.has('rj_reference'), false)
+  assert.equal(storage.has('rj_reference_kind'), false)
+  consult.clearFabricReference()
+  consult.clearReference()
+
+  // 3. Multi-photo preview() in api.ts downloads only clicked photo while passing all swipeable URLs
+  const apiModule = require(path.resolve('miniprogram/services/api.ts'))
+  const savedDownloadFile = wx.downloadFile
+  const savedPreviewImage = wx.previewImage
+  const savedShowLoading = wx.showLoading
+  const savedHideLoading = wx.hideLoading
+  let downloadCount = 0
+  let previewArgs = null
+  wx.showLoading = () => {}
+  wx.hideLoading = () => {}
+  wx.downloadFile = (opts) => {
+    downloadCount++
+    opts.success({ statusCode: 200, tempFilePath: '/tmp/p2.jpg' })
+  }
+  wx.previewImage = (opts) => {
+    previewArgs = opts
+  }
+  await apiModule.preview(
+    [
+      { id: 'm1', url: 'https://example.com/1.jpg', previewUrl: 'https://example.com/p1.jpg' },
+      { id: 'm2', url: 'https://example.com/2.jpg', previewUrl: 'https://example.com/p2.jpg' },
+    ],
+    1,
+  )
+  assert.equal(downloadCount, 1)
+  assert.equal(previewArgs.current, '/tmp/p2.jpg')
+  assert.deepEqual(previewArgs.urls, ['https://example.com/p1.jpg', '/tmp/p2.jpg'])
+  wx.downloadFile = savedDownloadFile
+  wx.previewImage = savedPreviewImage
+  wx.showLoading = savedShowLoading
+  wx.hideLoading = savedHideLoading
+
+  // 4. Anti-flicker debounced search keeps existing items visible before debounce timer fires
+  const searchCatalog = page('catalog')
+  searchCatalog.setData({
+    items: [{ id: 'existing-1', kind: 'case', title: '现有案例', images: [] }],
+    loading: false,
+    refreshingSearch: false,
+  })
+  searchCatalog.search({ detail: { value: '米白' } })
+  assert.equal(searchCatalog.data.items.length, 1)
+  assert.equal(searchCatalog.data.refreshingSearch, true)
+  assert.equal(searchCatalog.data.loading, false)
+  searchCatalog.onUnload()
+
+  // 5. order.ts supplementing needs sends only changed needs field
+  const orderPage = page('order')
+  orderPage.id = 'o_test_1'
+  orderPage.setData({
+    order: {
+      id: 'o_test_1',
+      version: 2,
+      canSupplement: true,
+      phone: '13800138000',
+      village: '南麻',
+      needs: '原需求',
+      photoCount: 0,
+      mediaIds: [],
+      images: [],
+      replies: [],
+    },
+  })
+  const savedToast = wx.showToast
+  const savedEnableAlert = wx.enableAlertBeforeUnload
+  const savedDisableAlert = wx.disableAlertBeforeUnload
+  wx.showToast = () => {}
+  wx.enableAlertBeforeUnload = () => {}
+  wx.disableAlertBeforeUnload = () => {}
+  orderPage.openEdit()
+  orderPage.editNeedsInput({ detail: { value: '补充三个抱枕套' } })
+  assert.equal(orderPage.data.editDirty, true)
+  const savedOrderRequest = wx.request
+  const savedLogin = wx.login
+  let capturedSupplement = null
+  wx.login = (opts) => opts.success({ code: 'dev-code' })
+  wx.request = (opts) => {
+    if (opts.url.includes('/auth/development') || opts.url.includes('/auth/wechat')) {
+      opts.success({
+        statusCode: 200,
+        data: {
+          token: 'test-token',
+          expiresAt: new Date(Date.now() + 3600000).toISOString(),
+          user: { id: 'u_1', role: 'customer' },
+        },
+      })
+      return
+    }
+    if (opts.url.includes('/orders/o_test_1/action')) {
+      capturedSupplement = opts.data
+      opts.success({
+        statusCode: 200,
+        data: {
+          id: 'o_test_1',
+          userId: 'u_1',
+          version: 3,
+          status: 'pending',
+          name: '张女士',
+          phone: '13800138000',
+          village: '南麻',
+          sofaType: '三人',
+          needs: '补充三个抱枕套',
+          mediaIds: [],
+          images: [],
+          replies: [],
+          createdAt: new Date().toISOString(),
+        },
+      })
+      return
+    }
+    opts.success({ statusCode: 200, data: {} })
+  }
+  await orderPage.saveEdit()
+  assert.equal(capturedSupplement.action, 'supplement')
+  assert.equal(capturedSupplement.version, 2)
+  assert.equal(capturedSupplement.needs, '补充三个抱枕套')
+  assert.equal('phone' in capturedSupplement, false)
+  assert.equal('village' in capturedSupplement, false)
+  wx.request = savedOrderRequest
+  wx.login = savedLogin
+  wx.showToast = savedToast
+  wx.enableAlertBeforeUnload = savedEnableAlert
+  wx.disableAlertBeforeUnload = savedDisableAlert
+
+  // 6. index.ts caseCover prefers configured settings.homeCaseCover and avoids duplicating hero slide automatically
+  const homeCoverPage = page('index')
+  homeCoverPage.fitTagline = () => {}
+  const savedHomeReq = wx.request
+  wx.request = (opts) => {
+    if (opts.url.includes('/settings')) {
+      opts.success({
+        statusCode: 200,
+        data: {
+          name: '闰姐的沙发衣橱',
+          tagline: '换个沙发套，家里新模样。',
+          introduction: '介绍',
+          phone: '',
+          serviceArea: '南麻',
+          contactHours: '全天',
+          bookingStatus: 'open',
+          bookingNotice: '',
+          homeCaseId: 'case-custom',
+          homeCaseTitle: '指定封面案例',
+          homeCaseCover: { id: 'm_custom', url: '/assets/hero-retro-v1.jpg', thumbnailUrl: '/assets/hero-retro-v1.jpg' },
+        },
+      })
+      return
+    }
+    if (opts.url.includes('kind=case')) {
+      opts.success({
+        statusCode: 200,
+        data: [
+          { id: 'c1', kind: 'case', title: '案例1', images: [{ id: 'm1', url: '/assets/hero-cream-v1.jpg' }] },
+          { id: 'c2', kind: 'case', title: '案例2', images: [{ id: 'm2', url: '/assets/hero-modern-v1.jpg' }] },
+        ],
+      })
+      return
+    }
+    if (opts.url.includes('/home-carousel') || opts.url.includes('kind=fabric')) {
+      opts.success({ statusCode: 200, data: [] })
+      return
+    }
+    opts.success({ statusCode: 200, data: {} })
+  }
+  await homeCoverPage.load()
+  assert.equal(homeCoverPage.data.caseCover, '/assets/hero-retro-v1.jpg', 'Configured homeCaseCover wins over automatic case cover')
+
+  // Without homeCaseCover, automatic caseCover avoids duplicating heroSlides[0]
+  wx.request = (opts) => {
+    if (opts.url.includes('/settings')) {
+      opts.success({
+        statusCode: 200,
+        data: {
+          name: '闰姐的沙发衣橱',
+          tagline: '换个沙发套，家里新模样。',
+          introduction: '介绍',
+          phone: '',
+          serviceArea: '南麻',
+          contactHours: '全天',
+          bookingStatus: 'open',
+          bookingNotice: '',
+        },
+      })
+      return
+    }
+    if (opts.url.includes('kind=case')) {
+      opts.success({
+        statusCode: 200,
+        data: [
+          { id: 'c1', kind: 'case', title: '案例1', images: [{ id: 'm1', url: '/assets/hero-cream-v1.jpg' }] },
+          { id: 'c2', kind: 'case', title: '案例2', images: [{ id: 'm2', url: '/assets/hero-modern-v1.jpg' }] },
+        ],
+      })
+      return
+    }
+    if (opts.url.includes('/home-carousel') || opts.url.includes('kind=fabric')) {
+      opts.success({ statusCode: 200, data: [] })
+      return
+    }
+    opts.success({ statusCode: 200, data: {} })
+  }
+  await homeCoverPage.load()
+  assert.equal(homeCoverPage.data.caseCover, '/assets/hero-modern-v1.jpg', 'Automatic caseCover avoids duplicating hero slide 0')
+  wx.request = savedHomeReq
+
+  // 7. settings.ts selectHomeCase & clearHomeCase
+  const settingsCoverPage = page('settings')
+  settingsCoverPage.setData({
+    ready: true,
+    caseOptions: [
+      { id: 'case-pick-1', title: '暖灰咖转角', images: [{ id: 'm_pick', url: '/assets/hero-modern-v1.jpg' }] },
+    ],
+  })
+  const savedSetEnable = wx.enableAlertBeforeUnload
+  const savedSetDisable = wx.disableAlertBeforeUnload
+  wx.enableAlertBeforeUnload = () => {}
+  wx.disableAlertBeforeUnload = () => {}
+  settingsCoverPage.selectHomeCase(event({ id: 'case-pick-1' }))
+  assert.equal(settingsCoverPage.data.form.homeCaseId, 'case-pick-1')
+  assert.equal(settingsCoverPage.data.form.homeCaseTitle, '暖灰咖转角')
+  assert.equal(settingsCoverPage.data.dirty, true)
+  settingsCoverPage.clearHomeCase()
+  assert.equal(settingsCoverPage.data.form.homeCaseId, '')
+  assert.equal(settingsCoverPage.data.form.homeCaseCover, null)
+  wx.enableAlertBeforeUnload = savedSetEnable
+  wx.disableAlertBeforeUnload = savedSetDisable
+
   console.log(
-    'PASS: catalog return cache/pull refresh/request races, filter draft/confirm/reset, optional fields save/cancel, privacy consent, inquiry list and stable navigation through sheet lifecycles.',
+    'PASS: catalog return cache/pull refresh/request races, filter draft/confirm/reset, optional fields save/cancel, privacy consent, inquiry list, stable navigation through sheet lifecycles, and batch 1-3 optimizations.',
   )
 })().catch((error) => {
   console.error(error)

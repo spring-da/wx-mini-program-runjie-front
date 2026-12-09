@@ -1,25 +1,42 @@
 .empty {
-  padding: 26rpx 24rpx;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 14px;
   background: #eeefe6;
-  border-radius: 16rpx;
+  border-radius: 14px;
   text-align: left;
 }
-.symbol,
-.overline,
-.stitch {
-  display: none;
+.symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #e1e8db;
+}
+.symbol-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.empty-copy {
+  flex: 1;
+  min-width: 0;
 }
 .heading {
   font-family: inherit;
-  font-size: 29rpx;
+  font-size: 15px;
   line-height: 1.5;
   font-weight: 500;
   color: #3d4934;
   margin: 0;
 }
 .description {
-  font-size: 25rpx;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.65;
   color: #706b61;
-  margin: 8rpx 0 0;
+  margin: 4px 0 0;
 }

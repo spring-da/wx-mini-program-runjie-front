@@ -1,11 +1,11 @@
 page {
-  --paper: #fff8f1;
-  --surface: #fffcf8;
-  --ink: #352820;
-  --muted: #766255;
-  --brand: #b94e2b;
-  --line: #eaddd1;
-  --sage: #476b51;
+  --paper: #f2ede4;
+  --surface: #faf6ee;
+  --ink: #30372d;
+  --muted: #706b61;
+  --brand: #a64c2c;
+  --line: #e2d9ca;
+  --sage: #4c6551;
   background: var(--paper);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;

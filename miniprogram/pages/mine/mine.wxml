@@ -1,4 +1,5 @@
 <import src="../../templates/list-tail.wxml" />
+<import src="../../templates/service-sheet.wxml" />
 <view class="page screen-page mine-page {{compact ? 'screen-compact' : ''}}">
   <view class="mine-header">
     <view class="mine-subtitle" bindtap="adminTrigger">留下的需求与闰姐回复</view>
@@ -15,9 +16,9 @@
   </button>
   <view class="my-tools">
     <button size="mini" bindtap="favorites"><image src="/assets/icons/bookmark.svg" aria-hidden="true" />我的收藏</button>
-    <button size="mini" bindtap="service"><image src="/assets/icons/location.svg" />服务范围</button>
-    <button size="mini" open-type="share"><image src="/assets/icons/share.svg" />分享店铺</button>
-    <button size="mini" bindtap="privacy"><image src="/assets/icons/shield.svg" />隐私说明</button>
+    <button size="mini" bindtap="service"><image src="/assets/icons/location.svg" aria-hidden="true" />服务范围</button>
+    <button size="mini" open-type="share"><image src="/assets/icons/share.svg" aria-hidden="true" />分享店铺</button>
+    <button size="mini" bindtap="privacy"><image src="/assets/icons/shield.svg" aria-hidden="true" />隐私说明</button>
   </view>
   <view class="mine-records">
     <view class="compact-heading"><text>我的需求</text><button size="mini" class="link" bindtap="refreshList"
@@ -25,12 +26,13 @@
     <view wx:if="{{loading}}" class="mine-state"><view class="state-title">正在查找您的需求…</view></view>
     <view wx:elif="{{error}}" class="mine-state"><view class="state-title">暂时没能加载</view><view class="state-copy">{{error}}</view><button size="mini" class="secondary" bindtap="load">重新加载</button></view>
     <scroll-view wx:elif="{{orders.length}}" class="request-scroll" scroll-y enhanced show-scrollbar="{{false}}"
+      refresher-enabled="{{true}}" refresher-triggered="{{refreshing}}" bindrefresherrefresh="refreshList"
       scroll-into-view="{{listAnchor}}" lower-threshold="100" bindscrolltolower="reachListEnd">
       <view id="mine-list-{{groupStart}}" class="record-list">
-        <button wx:for="{{orders}}" wx:key="id" size="mini" class="record-card" bindtap="open" data-id="{{item.id}}">
-          <view class="record-top"><text class="record-title">{{item.referenceTitle || '沙发换新咨询'}}</text><text class="badge {{item.hasReply && !item.newReply ? 'sage' : ''}}">{{item.newReply ? '有新回复' : item.replyLabel}}</text></view>
+        <button wx:for="{{orders}}" wx:key="id" size="mini" class="record-card {{item.newReply ? 'record-card-unread' : ''}}" bindtap="open" data-id="{{item.id}}">
+          <view class="record-top"><text class="record-title">{{item.referenceTitle || '沙发换新咨询'}}</text><text class="badge {{item.newReply ? 'unread' : item.hasReply ? 'sage' : ''}}">{{item.newReply ? '有新回复' : item.replyLabel}}</text></view>
           <view class="record-description">{{item.needs || '点击查看您留下的联系方式和照片'}}</view>
-          <view class="reply-preview">{{item.latestReply ? '闰姐：' + item.latestReply : '收到后，闰姐会回复或电话联系您。'}}</view>
+          <view class="reply-preview {{item.newReply ? 'is-unread' : ''}}">{{item.latestReply ? '闰姐：' + item.latestReply : '收到后，闰姐会回复或电话联系您。'}}</view>
           <view class="record-bottom"><text>{{item.createdText}}</text><text>查看详情 ›</text></view>
         </button>
       </view>
@@ -42,27 +44,9 @@
       <button size="mini" class="outline" bindtap="consult">留个需求</button>
     </view>
   </view>
-  <view class="page-overlays"><bottom-sheet visible="{{serviceSheet}}" title="服务范围与联系时段"
-    body-height="{{(settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 340 : 196}}" bind:close="closeService">
-    <view class="sheet-label">服务范围</view><view class="sheet-copy">{{settings.serviceArea}}</view><view class="sheet-note">{{settings.contactHours}}</view>
-    <view wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}" class="wechat-card">
-      <view class="wechat-card-row">
-        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="wechat-qr-button"
-          bindtap="previewWechatQr" aria-label="点击放大闰姐微信二维码">
-          <image class="wechat-qr-image" src="{{settings.wechatQr.thumbnailUrl || settings.wechatQr.url}}"
-            mode="aspectFit" show-menu-by-longpress="{{true}}" />
-        </button>
-        <view class="wechat-copy-col">
-          <view class="wechat-title">加闰姐微信发沙发照片</view>
-          <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
-          <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按识别二维码或点图放大' : '复制微信号即可添加好友'}}</view>
-        </view>
-      </view>
-      <view class="wechat-actions">
-        <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
-        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="secondary" bindtap="saveWechatQr">保存二维码</button>
-      </view>
-    </view>
+  <view class="page-overlays"><bottom-sheet visible="{{serviceSheet}}" title="服务范围与联系"
+    body-height="{{(settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 500 : 340}}" bind:close="closeService">
+    <template is="service-sheet-body" data="{{settings, showPoster: false}}" />
   </bottom-sheet></view>
   <page-container
     show="{{backGuard}}"

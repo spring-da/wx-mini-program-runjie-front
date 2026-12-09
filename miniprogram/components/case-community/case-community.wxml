@@ -1,4 +1,4 @@
-<view wx:if="{{caseId}}" class="reaction-bar">
+<view wx:if="{{caseId}}" class="reaction-bar {{showPoster || showWechat ? 'reaction-bar-compact' : ''}}">
     <button size="mini" class="reaction {{activity.liked ? 'selected' : ''}}" bindtap="react" data-kind="like"
       hover-class="community-pressed" aria-pressed="{{activity.liked}}" disabled="{{!ready || loading || reacting || sending}}">
       <view class="reaction-label">
@@ -11,7 +11,21 @@
       hover-class="community-pressed" aria-pressed="{{activity.favorited}}" disabled="{{!ready || loading || reacting || sending}}">
       <view class="reaction-label">
         <image class="reaction-icon" src="{{activity.favorited ? '/assets/icons/bookmark-active.svg' : '/assets/icons/bookmark.svg'}}" aria-hidden="true" />
-        <text>{{activity.favorited ? '已收藏' : '收藏案例'}}</text>
+        <text>{{activity.favorited ? '已收藏' : (showPoster || showWechat ? '收藏' : '收藏案例')}}</text>
+      </view>
+    </button>
+    <button wx:if="{{showPoster}}" size="mini" class="reaction reaction-tool" bindtap="triggerPoster"
+      hover-class="community-pressed" aria-label="生成海报">
+      <view class="reaction-label">
+        <image class="reaction-icon" src="/assets/icons/poster.svg" aria-hidden="true" />
+        <text>海报</text>
+      </view>
+    </button>
+    <button wx:if="{{showWechat}}" size="mini" class="reaction reaction-tool reaction-wechat" bindtap="triggerWechat"
+      hover-class="community-pressed" aria-label="加闰姐微信">
+      <view class="reaction-label">
+        <image class="reaction-icon" src="/assets/icons/wechat.svg" aria-hidden="true" />
+        <text>微信</text>
       </view>
     </button>
 </view>

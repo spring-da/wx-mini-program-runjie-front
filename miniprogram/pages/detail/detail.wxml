@@ -16,23 +16,26 @@
             data-group="split" bindtap="showComparison" aria-pressed="{{compareMode === 'split' && !compareBefore}}">滑动对比</button>
           <button size="mini"
             class="comparison-button {{compareMode !== 'split' && !compareBefore ? 'selected' : ''}}"
-            data-group="after" bindtap="showComparison" aria-pressed="{{compareMode !== 'split' && !compareBefore}}">换套后</button>
+            data-group="after" bindtap="showComparison" aria-pressed="{{compareMode !== 'split' && !compareBefore}}">换套后{{item.images.length > 1 ? ' ' + item.images.length : ''}}</button>
           <button size="mini"
             class="comparison-button {{compareBefore ? 'selected' : ''}}"
-            data-group="before" bindtap="showComparison" aria-pressed="{{compareBefore}}">换套前</button>
+            data-group="before" bindtap="showComparison" aria-pressed="{{compareBefore}}">换套前{{item.beforeImages.length > 1 ? ' ' + item.beforeImages.length : ''}}</button>
         </view>
       </view>
       <view wx:if="{{compareBefore ? item.beforeImages.length : item.images.length}}" class="feature-photo {{item.kind === 'fabric' ? 'fabric-feature' : 'case-feature'}}">
         <block wx:if="{{item.kind === 'case'}}">
           <view wx:if="{{compareMode === 'split' && !compareBefore && item.images.length && item.beforeImages.length}}"
-            class="compare-stage" bindtouchstart="compareTouchStart" catchtouchmove="compareTouchMove" bindtap="compareTap"
+            class="compare-stage" bindtap="compareTap"
             aria-label="左右拖动对比换套前后效果">
             <image class="compare-layer" src="{{item.images[0].localPath || item.images[0].thumbnailUrl || item.images[0].url}}" mode="aspectFill" />
             <image class="compare-layer compare-before-layer"
               style="-webkit-clip-path: inset(0 {{100 - compareSplit}}% 0 0); clip-path: inset(0 {{100 - compareSplit}}% 0 0);"
               src="{{item.beforeImages[0].localPath || item.beforeImages[0].thumbnailUrl || item.beforeImages[0].url}}" mode="aspectFill" />
-            <view class="compare-divider" style="left: {{compareSplit}}%;">
-              <view class="compare-knob" aria-hidden="true">‹ ›</view>
+            <view class="compare-handle-zone" style="left: {{compareSplit}}%;"
+              bindtouchstart="compareTouchStart" catchtouchmove="compareTouchMove">
+              <view class="compare-divider">
+                <view class="compare-knob" aria-hidden="true">‹ ›</view>
+              </view>
             </view>
             <text class="compare-tag compare-tag-before">换套前</text>
             <text class="compare-tag compare-tag-after">换套后</text>
@@ -89,27 +92,40 @@
             <view wx:if="{{item.kind === 'fabric' && item.fabricCode}}" class="detail-kicker">{{item.fabricCode}}</view>
             <view class="detail-title">{{item.title || (item.kind === 'case' ? '未填写案例标题' : '布料样本')}}</view>
             <view class="detail-tags">
-              <text class="detail-tag">{{item.kind === 'case' ? item.category || '沙发套定制' : item.available ? '可咨询' : '暂不可选'}}</text>
+              <text class="detail-tag {{item.kind === 'fabric' && !item.available ? 'unavailable-badge' : ''}}">{{item.kind === 'case' ? item.category || '沙发套定制' : item.available ? '可咨询' : '暂不可选'}}</text>
               <text wx:if="{{item.kind === 'case' && item.style}}" class="detail-tag style-badge">{{item.style}}</text>
             </view>
           </view>
-          <button wx:if="{{!draftPreview}}" size="mini" class="detail-share" open-type="share"
-            hover-class="press-feedback" aria-label="分享给朋友">
-            <view class="share-label"><image class="share-icon" src="/assets/icons/share.svg" aria-hidden="true" /><text>分享</text></view>
-          </button>
+          <view wx:if="{{!draftPreview}}" class="detail-header-actions">
+            <button wx:if="{{item.kind !== 'case' && !(settings.wechatId || (settings.wechatQr && settings.wechatQr.url))}}"
+              size="mini" class="detail-share detail-header-poster" bindtap="openPoster"
+              hover-class="press-feedback" aria-label="生成海报">
+              <view class="share-label"><image class="share-icon" src="/assets/icons/poster.svg" aria-hidden="true" /><text>海报</text></view>
+            </button>
+            <button size="mini" class="detail-share" open-type="share"
+              hover-class="press-feedback" aria-label="分享给朋友">
+              <view class="share-label"><image class="share-icon" src="/assets/icons/share.svg" aria-hidden="true" /><text>分享</text></view>
+            </button>
+          </view>
         </view>
-        <view wx:if="{{!draftPreview}}" class="detail-quick-bar">
+        <view wx:if="{{!draftPreview && item.kind !== 'case' && (settings.wechatId || (settings.wechatQr && settings.wechatQr.url))}}" class="detail-quick-bar">
           <button size="mini" class="detail-quick-btn" bindtap="openPoster" hover-class="press-feedback">
-            <image class="quick-btn-icon" src="/assets/icons/share.svg" aria-hidden="true" />
-            <text>生成宣传海报</text>
+            <image class="quick-btn-icon" src="/assets/icons/poster.svg" aria-hidden="true" />
+            <text>生成海报</text>
           </button>
-          <button wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}"
-            size="mini" class="detail-quick-btn detail-wechat-btn" bindtap="openWechat" hover-class="press-feedback">
-            <image class="quick-btn-icon" src="/assets/icons/camera.svg" aria-hidden="true" />
+          <button size="mini" class="detail-quick-btn detail-wechat-btn" bindtap="openWechat" hover-class="press-feedback">
+            <image class="quick-btn-icon" src="/assets/icons/wechat.svg" aria-hidden="true" />
             <text>加闰姐微信</text>
           </button>
         </view>
-        <case-community wx:if="{{item.kind === 'case'}}" case-id="{{draftPreview ? '' : item.id}}">
+        <case-community
+          wx:if="{{item.kind === 'case'}}"
+          case-id="{{draftPreview ? '' : item.id}}"
+          show-poster="{{!draftPreview}}"
+          show-wechat="{{!draftPreview && !!(settings.wechatId || (settings.wechatQr && settings.wechatQr.url))}}"
+          bind:poster="openPoster"
+          bind:wechat="openWechat"
+        >
           <view class="case-story">
             <view class="case-section-title">换新做法</view>
             <view class="case-description">{{item.description || '具体做法可以电话与闰姐聊聊。'}}</view>
@@ -151,6 +167,10 @@
     </block>
   </scroll-view>
   <view wx:if="{{item && !draftPreview}}" class="fixed-action">
+    <button wx:if="{{standaloneEntry}}" size="mini" class="detail-home" bindtap="goHome" hover-class="press-feedback" aria-label="返回首页">
+      <image class="detail-home-icon" src="/assets/icons/couch.svg" aria-hidden="true" />
+      <text>首页</text>
+    </button>
     <button wx:if="{{settings.phone}}" class="detail-contact primary" bindtap="phone">电话咨询</button>
     <button class="detail-contact {{settings.phone ? 'secondary' : 'primary'}}" bindtap="consult">{{item.kind === 'case' ? '参考此款咨询' : item.available ? '咨询这款布料' : '咨询相近布料'}}</button>
   </view>
@@ -158,28 +178,36 @@
     wx:if="{{item && !draftPreview}}"
     visible="{{wechatSheet}}"
     title="加闰姐微信联系"
-    body-height="{{settings.wechatQr && settings.wechatQr.url ? 330 : 210}}"
+    body-height="{{settings.wechatQr && settings.wechatQr.url ? 360 : 190}}"
     bind:close="closeWechat"
   >
     <view class="wechat-card detail-wechat-card">
-      <view class="wechat-card-row">
-        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="wechat-qr-button"
-          bindtap="previewWechatQr" aria-label="点击放大闰姐微信二维码">
-          <image class="wechat-qr-image" src="{{settings.wechatQr.thumbnailUrl || settings.wechatQr.url}}"
-            mode="aspectFit" show-menu-by-longpress="{{true}}" />
-        </button>
+      <block wx:if="{{settings.wechatQr && settings.wechatQr.url}}">
+        <view class="wechat-card-hero">
+          <view class="wechat-qr-hero-frame" bindtap="previewWechatQr" role="button" aria-label="长按识别闰姐微信二维码，点击可全屏放大">
+            <image class="wechat-qr-image" src="{{settings.wechatQr.previewUrl || settings.wechatQr.url}}"
+              mode="aspectFit" show-menu-by-longpress="{{true}}" />
+          </view>
+          <view class="wechat-hero-tip">长按上方二维码 → 点「识别图中二维码」直接添加</view>
+          <view wx:if="{{settings.wechatId}}" class="wechat-hero-handle">微信号：{{settings.wechatId}}</view>
+        </view>
+        <view class="wechat-actions">
+          <button size="mini" class="secondary" bindtap="previewWechatQr">全屏放大识别</button>
+          <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
+          <button wx:else size="mini" class="outline" bindtap="saveWechatQr">保存二维码</button>
+        </view>
+      </block>
+      <block wx:else>
         <view class="wechat-copy-col">
           <view class="wechat-title">发几张沙发照片问问做法</view>
           <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
-          <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按识别二维码或点图放大' : '复制微信号即可添加好友'}}</view>
+          <view class="wechat-hint">复制微信号后，在微信顶部搜索即可直接添加好友</view>
         </view>
-      </view>
-      <view class="wechat-actions">
-        <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
-        <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="secondary" bindtap="saveWechatQr">保存二维码</button>
-      </view>
+        <view class="wechat-actions">
+          <button wx:if="{{settings.wechatId}}" size="mini" class="primary" bindtap="copyWechat">复制微信号去添加</button>
+        </view>
+      </block>
     </view>
-    <button class="outline sheet-poster-btn" bindtap="openPoster">生成宣传海报</button>
   </bottom-sheet>
   <share-poster
     wx:if="{{item && !draftPreview}}"
@@ -191,6 +219,8 @@
     tags="{{posterTags}}"
     cover-url="{{(item.images[0] && (item.images[0].localPath || item.images[0].thumbnailUrl || item.images[0].url)) || (item.beforeImages[0] && (item.beforeImages[0].localPath || item.beforeImages[0].thumbnailUrl || item.beforeImages[0].url)) || ''}}"
     before-url="{{item.kind === 'case' && item.beforeImages[0] ? (item.beforeImages[0].localPath || item.beforeImages[0].thumbnailUrl || item.beforeImages[0].url) : ''}}"
+    images="{{posterImages}}"
+    entrance-path="{{'/pages/detail/detail?id=' + item.id}}"
     shop-name="{{settings.name}}"
     tagline="{{settings.tagline}}"
     phone="{{settings.phone}}"

@@ -1,4 +1,4 @@
-import { api, chooseUploads, copyWechat, notify, message, preview, call, preparePhotoPreviews, savePublicImage } from '../../services/api'
+import { api, chooseUploads, confirm, copyWechat, notify, message, preview, call, preparePhotoPreviews, savePublicImage } from '../../services/api'
 import { InquiryLocation, Media, Settings, Order, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, validPhone } from '../../services/models'
 import { chooseInquiryLocation } from '../../services/inquiry-location'
 import { screenLayout } from '../../utils/layout'
@@ -26,6 +26,25 @@ function preferencesSummary(form: typeof emptyForm): string {
       .join(' · ') || '类型、颜色或想咨询的问题'
   )
 }
+function hasDraftContent(saved: {
+  form?: Partial<typeof emptyForm>
+  reference?: { id?: string }
+  fabricReference?: { id?: string }
+  mediaIds?: unknown[]
+}): boolean {
+  const f = saved.form || {}
+  return Boolean(
+    f.name?.trim() ||
+    f.phone?.trim() ||
+    f.village?.trim() ||
+    f.location ||
+    (f.sofaType && f.sofaType !== '不清楚') ||
+    f.needs?.trim() ||
+    saved.reference?.id ||
+    saved.fabricReference?.id ||
+    (Array.isArray(saved.mediaIds) && saved.mediaIds.length > 0),
+  )
+}
 Page({
   data: {
     form: { ...emptyForm },
@@ -34,6 +53,10 @@ Page({
     draftPhotosLoading: false,
     draftPhotoError: '',
     reference: { id: '', title: '' },
+    referenceKind: '' as '' | 'case' | 'fabric',
+    fabricReference: { id: '', title: '' },
+    draftRestored: false,
+    submittedScrollTop: 0,
     settings: defaultSettings,
     photoLimit: maxConsultationPhotos,
     bookingNotice: '',
@@ -79,8 +102,11 @@ Page({
       this.setData({
         form: { ...emptyForm, ...saved.form },
         reference: saved.reference || this.data.reference,
+        referenceKind: saved.referenceKind || '',
+        fabricReference: saved.fabricReference || this.data.fabricReference,
         draftPhotoCount: this.draftPhotoIds.length,
         retryPending: saved.retryPending === true,
+        draftRestored: saved.retryPending !== true && hasDraftContent(saved),
       })
       this.requestKey = saved.key || ''
     }
@@ -104,8 +130,36 @@ Page({
     }
     const reference = wx.getStorageSync('rj_reference')
     if (reference) {
-      this.setData({ reference, successId: '', error: '' })
+      const kind = (wx.getStorageSync('rj_reference_kind') || '') as '' | 'case' | 'fabric'
       wx.removeStorageSync('rj_reference')
+      wx.removeStorageSync('rj_reference_kind')
+      if (kind === 'fabric') {
+        if (this.data.reference.id && this.data.referenceKind === 'case') {
+          this.setData({ fabricReference: reference, successId: '', error: '' })
+        } else {
+          this.setData({
+            reference,
+            referenceKind: 'fabric',
+            fabricReference: { id: '', title: '' },
+            successId: '',
+            error: '',
+          })
+        }
+      } else if (kind === 'case') {
+        if (this.data.reference.id && this.data.referenceKind === 'fabric') {
+          this.setData({
+            reference,
+            referenceKind: 'case',
+            fabricReference: this.data.reference,
+            successId: '',
+            error: '',
+          })
+        } else {
+          this.setData({ reference, referenceKind: 'case', successId: '', error: '' })
+        }
+      } else {
+        this.setData({ reference, referenceKind: '', successId: '', error: '' })
+      }
       this.saveDraft()
     }
   },
@@ -179,10 +233,8 @@ Page({
     this.saveDraft()
   },
   openPhotos() {
-    if (this.data.draftPhotoCount || this.data.images.length) {
-      this.setData({ photosOpen: true })
-      void this.loadDraftPhotos()
-    } else this.photos()
+    this.setData({ photosOpen: true })
+    if (this.draftPhotoIds.length) void this.loadDraftPhotos()
   },
   async loadDraftPhotos() {
     const ids = this.draftPhotoIds
@@ -230,10 +282,34 @@ Page({
         form: this.data.form,
         key: this.requestKey,
         reference: this.data.reference,
+        referenceKind: this.data.referenceKind,
+        fabricReference: this.data.fabricReference,
         mediaIds: this.draftPhotoIds,
         retryPending: this.data.retryPending,
       })
     }
+  },
+  async resetDraft() {
+    if (this.data.submitting || this.data.uploading || this.data.retryPending) return
+    if (!(await confirm('清空已填写的联系信息、参考款式和照片草稿？', '清空草稿'))) return
+    this.draftPhotoIds = []
+    wx.removeStorageSync('rj_consult_draft')
+    this.requestKey = 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+    this.setData({
+      form: { ...emptyForm },
+      images: [],
+      draftPhotoCount: 0,
+      draftPhotosLoading: false,
+      draftPhotoError: '',
+      reference: { id: '', title: '' },
+      referenceKind: '',
+      fabricReference: { id: '', title: '' },
+      draftRestored: false,
+      locationError: '',
+      error: '',
+      invalidField: '',
+      preferenceSummary: '类型、颜色或想咨询的问题',
+    })
   },
   input(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     if (this.data.retryPending) return
@@ -310,11 +386,13 @@ Page({
     const index = Number(e.detail.value)
     this.setData({ 'preferenceDraft.sofaType': this.data.types[index], preferenceTypeIndex: index })
   },
+  choosePreferenceType(e: WechatMiniprogram.BaseEvent) {
+    const sofaType = String(e.currentTarget.dataset.type || '不清楚')
+    const index = Math.max(0, this.data.types.indexOf(sofaType))
+    this.setData({ 'preferenceDraft.sofaType': sofaType, preferenceTypeIndex: index })
+  },
   preferenceInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     this.setData({ 'preferenceDraft.needs': e.detail.value })
-  },
-  preferenceDate(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    this.setData({ 'preferenceDraft.desiredDate': e.detail.value })
   },
   savePreferences() {
     if (this.data.retryPending) return
@@ -324,7 +402,21 @@ Page({
   },
   clearReference() {
     if (this.data.retryPending) return
-    this.setData({ reference: { id: '', title: '' }, error: '' })
+    if (this.data.fabricReference.id) {
+      this.setData({
+        reference: this.data.fabricReference,
+        referenceKind: 'fabric',
+        fabricReference: { id: '', title: '' },
+        error: '',
+      })
+    } else {
+      this.setData({ reference: { id: '', title: '' }, referenceKind: '', error: '' })
+    }
+    this.saveDraft()
+  },
+  clearFabricReference() {
+    if (this.data.retryPending) return
+    this.setData({ fabricReference: { id: '', title: '' }, error: '' })
     this.saveDraft()
   },
   async photos() {
@@ -382,14 +474,22 @@ Page({
     this.saveDraft()
     try {
       const { location, ...fields } = f
+      let needs = fields.needs
+      if (this.data.reference.id && this.data.fabricReference.id) {
+        const fabricNote = `【意向布料：${this.data.fabricReference.title}】`
+        const raw = needs || ''
+        const combined = raw.includes(fabricNote) ? raw : raw ? `${fabricNote}\n${raw}` : fabricNote
+        needs = Array.from(combined).slice(0, 1000).join('')
+      }
       const o = await api<Order>(
         '/orders',
         'POST',
         {
           ...fields,
+          needs,
           ...(location ? { location } : {}),
           phone: f.phone.trim(),
-          referenceId: this.data.reference.id,
+          referenceId: this.data.reference.id || this.data.fabricReference.id,
           mediaIds: this.draftPhotoIds,
           requestKey,
           privacyAccepted: true,
@@ -403,6 +503,7 @@ Page({
       this.draftPhotoIds = []
       this.setData({
         successId: o.id,
+        submittedScrollTop: 0,
         form: { ...emptyForm },
         images: [],
         draftPhotoCount: 0,
@@ -411,6 +512,9 @@ Page({
         locationError: '',
         retryPending: false,
         reference: { id: '', title: '' },
+        referenceKind: '',
+        fabricReference: { id: '', title: '' },
+        draftRestored: false,
         accepted: false,
         preferenceSummary: '类型、颜色或想咨询的问题',
         photosOpen: false,

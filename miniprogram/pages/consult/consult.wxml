@@ -1,7 +1,7 @@
 <view
   class="page screen-page consult-page {{compact ? 'screen-compact' : ''}} {{viewportHeight >= 620 ? 'consult-roomy' : ''}}"
 >
-  <scroll-view wx:if="{{successId}}" class="consult-scroll submitted-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+  <scroll-view wx:if="{{successId}}" class="consult-scroll submitted-scroll" scroll-y enhanced show-scrollbar="{{false}}" scroll-top="{{submittedScrollTop}}">
     <view class="submitted">
       <view class="submitted-symbol"
         ><image class="submitted-icon" src="/assets/icons/check.svg"
@@ -13,22 +13,21 @@
       </view>
       <view wx:if="{{settings.wechatId || (settings.wechatQr && settings.wechatQr.url)}}" class="wechat-card submitted-wechat">
         <view class="wechat-card-row">
-          <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" hover-class="press-feedback" hover-start-time="0"
-            hover-stay-time="100" size="mini" class="wechat-qr-button" bindtap="previewWechatQr" aria-label="点击放大闰姐微信二维码">
-            <image class="wechat-qr-image" src="{{settings.wechatQr.thumbnailUrl || settings.wechatQr.url}}"
+          <view wx:if="{{settings.wechatQr && settings.wechatQr.url}}" class="wechat-qr-frame"
+            bindtap="previewWechatQr" role="button" aria-label="长按识别或点击放大闰姐微信二维码">
+            <image class="wechat-qr-image" src="{{settings.wechatQr.previewUrl || settings.wechatQr.url}}"
               mode="aspectFit" show-menu-by-longpress="{{true}}" />
-          </button>
+          </view>
           <view class="wechat-copy-col">
             <view class="wechat-title">加闰姐微信随时沟通</view>
             <view wx:if="{{settings.wechatId}}" class="wechat-handle">微信号：{{settings.wechatId}}</view>
-            <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按识别二维码或点图放大' : '复制微信号即可添加好友'}}</view>
+            <view class="wechat-hint">{{settings.wechatQr && settings.wechatQr.url ? '长按二维码即可识别跳转添加（点图可放大）' : '复制微信号即可添加好友'}}</view>
           </view>
         </view>
         <view class="wechat-actions">
-          <button wx:if="{{settings.wechatId}}" hover-class="press-feedback" hover-start-time="0" hover-stay-time="100"
-            size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
-          <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" hover-class="press-feedback" hover-start-time="0"
-            hover-stay-time="100" size="mini" class="secondary" bindtap="saveWechatQr">保存二维码</button>
+          <button wx:if="{{settings.wechatId}}" size="mini" class="outline" bindtap="copyWechat">复制微信号</button>
+          <button wx:if="{{settings.wechatQr && settings.wechatQr.url}}" size="mini" class="secondary" bindtap="previewWechatQr">放大识别</button>
+          <button wx:if="{{settings.wechatQr && settings.wechatQr.url && !settings.wechatId}}" size="mini" class="outline" bindtap="saveWechatQr">保存二维码</button>
         </view>
       </view>
       <button
@@ -86,8 +85,22 @@
             电话咨询
           </button>
         </view>
+        <view wx:if="{{draftRestored && !retryPending}}" class="draft-restored-bar">
+          <text class="draft-restored-text">已恢复上次未提交的草稿</text>
+          <button
+            hover-class="press-feedback"
+            hover-start-time="0"
+            hover-stay-time="100"
+            size="mini"
+            class="link draft-reset-btn"
+            bindtap="resetDraft"
+            disabled="{{submitting || uploading}}"
+          >
+            清空重填
+          </button>
+        </view>
         <view wx:if="{{reference.id}}" class="reference-row">
-          <text>参考款式</text><view>{{reference.title}}</view>
+          <text>{{referenceKind === 'fabric' ? '意向布料' : '参考款式'}}</text><view>{{reference.title}}</view>
           <button
             hover-class="press-feedback"
             hover-start-time="0"
@@ -95,6 +108,20 @@
             size="mini"
             class="link"
             bindtap="clearReference"
+            disabled="{{retryPending}}"
+          >
+            清除
+          </button>
+        </view>
+        <view wx:if="{{fabricReference.id}}" class="reference-row reference-row-fabric">
+          <text>意向布料</text><view>{{fabricReference.title}}</view>
+          <button
+            hover-class="press-feedback"
+            hover-start-time="0"
+            hover-stay-time="100"
+            size="mini"
+            class="link"
+            bindtap="clearFabricReference"
             disabled="{{retryPending}}"
           >
             清除
@@ -298,7 +325,11 @@
           </button>
         </view>
       </view>
-      <view wx:else class="sheet-copy">可以先添加照片，也可以直接提交文字需求。</view>
+      <view wx:else class="photo-guide-steps">
+        <view class="photo-guide-step"><text class="photo-guide-num">1</text><text>正对沙发拍一张全景，能看清整体结构</text></view>
+        <view class="photo-guide-step"><text class="photo-guide-num">2</text><text>再拍侧面、扶手或转角细节，便于判断做法</text></view>
+        <view class="photo-guide-note">也可以不传照片，直接提交文字需求。</view>
+      </view>
       <view slot="footer" class="sheet-actions">
         <button wx:if="{{draftPhotoError && !retryPending}}" class="secondary" size="mini" bindtap="clearDraftPhotos">移除草稿照片</button>
         <button wx:if="{{draftPhotoError}}" class="primary" size="mini" bindtap="loadDraftPhotos">重试加载</button>
@@ -308,11 +339,11 @@
           hover-stay-time="100"
           wx:if="{{!draftPhotoError && images.length < photoLimit}}"
           size="mini"
-          class="secondary"
+          class="{{images.length ? 'secondary' : 'primary'}}"
           bindtap="photos"
           disabled="{{uploading || draftPhotosLoading || retryPending}}"
         >
-          添加照片
+          {{images.length ? '继续添加' : '选择或拍摄照片'}}
         </button>
         <button
           wx:if="{{!draftPhotoError}}"
@@ -320,10 +351,10 @@
           hover-start-time="0"
           hover-stay-time="100"
           size="mini"
-          class="primary"
+          class="{{images.length ? 'primary' : 'secondary'}}"
           bindtap="closePhotos"
         >
-          完成（{{images.length}}/{{photoLimit}}）
+          {{images.length ? '完成（' + images.length + '/' + photoLimit + '）' : '暂不添加'}}
         </button>
       </view>
     </bottom-sheet>
@@ -336,12 +367,20 @@
     >
       <view class="field">
         <text class="label">沙发类型</text>
-        <picker range="{{types}}" value="{{preferenceTypeIndex}}" bindchange="preferenceType">
-          <view class="picker between">
-            <text>{{preferenceDraft.sofaType}}</text>
-            <text>⌄</text>
-          </view>
-        </picker>
+        <view class="sofa-type-chips">
+          <button
+            wx:for="{{types}}"
+            wx:key="*this"
+            size="mini"
+            class="sofa-type-chip {{preferenceDraft.sofaType === item ? 'selected' : ''}}"
+            data-type="{{item}}"
+            bindtap="choosePreferenceType"
+            hover-class="press-feedback"
+            aria-pressed="{{preferenceDraft.sofaType === item}}"
+          >
+            {{item}}
+          </button>
+        </view>
       </view>
       <view class="field">
         <text class="label">颜色、款式或制作要求</text>
@@ -354,6 +393,7 @@
           maxlength="1000"
           placeholder="想换什么颜色，做几件，或保留原样式…"
         />
+        <view class="textarea-counter">{{preferenceDraft.needs.length}} / 1000</view>
       </view>
       <view slot="footer" class="sheet-actions">
         <button
