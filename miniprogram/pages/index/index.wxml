@@ -50,22 +50,21 @@
         duration="{{260}}"
         circular="{{heroSlides.length > 1}}"
         bindchange="heroChanged"
-        aria-label="首页轮播，可左右滑动"
+        bindtap="openFeatured"
+        role="button"
+        aria-label="{{(heroSlides[heroIndex].caseId ? '查看案例：' + heroSlides[heroIndex].alt : heroSlides[heroIndex].photo ? '预览：' + heroSlides[heroIndex].alt : '看看换新案例') + (heroSlides.length > 1 ? '，可左右滑动' : '')}}"
       >
         <swiper-item wx:for="{{heroSlides}}" wx:key="id">
-          <button size="mini" class="hero-feature" data-id="{{item.id}}" bindtap="openFeatured"
-            aria-label="{{item.caseId ? '查看案例：' + item.alt : item.photo ? '预览：' + item.alt : '看看换新案例'}}">
-            <image wx:if="{{!failedHero[item.id]}}" class="hero-image" src="{{item.src}}"
-              mode="aspectFill" data-id="{{item.id}}" data-src="{{item.src}}" binderror="heroError"
-              aria-hidden="true" />
-            <view wx:else class="hero-fallback">照片暂未显示</view>
-            <view class="hero-caption">
-              <text class="image-note">{{item.caseId ? '实拍案例' : item.photo ? '店铺展示' : '家居灵感示意'}}</text>
-              <text class="hero-title">{{item.caseId || item.photo ? item.alt : '看看闰姐的换新案例'}} ›</text>
-            </view>
-          </button>
+          <image wx:if="{{!failedHero[item.id]}}" class="hero-image" src="{{item.src}}"
+            mode="aspectFill" data-id="{{item.id}}" data-src="{{item.src}}" binderror="heroError"
+            aria-hidden="true" />
+          <view wx:else class="hero-fallback">照片暂未显示</view>
         </swiper-item>
       </swiper>
+      <view wx:if="{{heroSlides[heroIndex]}}" class="hero-caption" aria-hidden="true">
+        <text class="image-note">{{heroSlides[heroIndex].caseId ? '实拍案例' : heroSlides[heroIndex].photo ? '店铺展示' : '家居灵感示意'}}</text>
+        <text class="hero-title">{{heroSlides[heroIndex].caseId || heroSlides[heroIndex].photo ? heroSlides[heroIndex].alt : '看看闰姐的换新案例'}} ›</text>
+      </view>
       <view wx:if="{{heroSlides.length > 1}}" class="hero-dots" aria-hidden="true">
         <text wx:if="{{heroSlides.length > 5}}" class="hero-counter-pill">{{heroIndex + 1}} / {{heroSlides.length}}</text>
         <block wx:else>
@@ -162,7 +161,7 @@
         <view class="home-entry-body">
           <view class="home-entry-copy">
             <text class="home-entry-heading">布料样本</text>
-            <text class="home-entry-caption">{{fabricCover ? '看实拍与织纹' : '查看布料说明'}}</text>
+            <text class="home-entry-caption">{{fabricCover ? '看实拍与织纹' : fabricListEmpty ? '样本整理中' : '查看布料说明'}}</text>
           </view>
           <image class="home-entry-arrow" src="/assets/icons/arrow.svg" aria-hidden="true" />
         </view>
@@ -219,12 +218,13 @@
   shop-name="{{settings.name}}"
   tagline="{{settings.tagline}}"
   phone="{{settings.phone}}"
-  wechat-id="{{settings.wechatId}}"
+  wechat-id="{{settings.wechatId || ''}}"
   service-area="{{settings.serviceArea}}"
   wechat-qr-url="{{(settings.wechatQr && (settings.wechatQr.localPath || settings.wechatQr.previewUrl || settings.wechatQr.url)) || ''}}"
   bind:close="closePoster"
 />
 <page-container
+  wx:if="{{backGuard}}"
   show="{{backGuard}}"
   duration="{{0}}"
   overlay="{{false}}"

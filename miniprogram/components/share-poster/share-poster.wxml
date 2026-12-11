@@ -48,9 +48,9 @@
     </view>
     <view wx:if="{{posterPath}}" class="poster-tip">{{qrKind === 'wechat' ? '保存后打开微信朋友圈相册即可发图' : '点「分享发朋友圈」选朋友圈即可直达编辑页'}}</view>
     <view class="poster-actions">
-      <button wx:if="{{qrKind === 'wechat'}}" size="mini" class="outline" open-type="share" disabled="{{generating}}">转发给好友</button>
-      <button wx:else size="mini" class="outline" bindtap="savePoster" disabled="{{generating || !posterPath}}">保存到相册</button>
-      <button size="mini" class="primary" bindtap="sharePoster" disabled="{{generating || !posterPath}}">{{qrKind === 'wechat' ? '保存发朋友圈' : '分享发朋友圈'}}</button>
+      <button wx:if="{{qrKind === 'wechat'}}" size="mini" class="outline poster-action" open-type="share" disabled="{{generating}}">转发给好友</button>
+      <button wx:else size="mini" class="outline poster-action" bindtap="savePoster" disabled="{{generating || !posterPath}}">保存到相册</button>
+      <button size="mini" class="primary poster-action" bindtap="sharePoster" disabled="{{generating || !posterPath}}">{{qrKind === 'wechat' ? '保存发朋友圈' : '分享发朋友圈'}}</button>
     </view>
     <canvas type="2d" id="poster-canvas" class="poster-canvas" style="width: 375px; height: {{canvasHeight}}px;" />
   </view>

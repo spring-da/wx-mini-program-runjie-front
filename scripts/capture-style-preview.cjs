@@ -440,6 +440,13 @@ async function connect() {
             }
             const slogan=document.querySelector('.home-tagline');
             if(slogan&&slogan.getBoundingClientRect().height>parseFloat(getComputedStyle(slogan).lineHeight)+1)failures.push('slogan wraps');
+            const hero=document.querySelector('.hero-swiper');
+            if(hero&&!document.querySelector('.sheet-panel,.poster-dialog')){
+              const bounds=hero.getBoundingClientRect();
+              const points=[.25,.75,.92].flatMap(y=>[.15,.5,.9].map(x=>
+                document.elementFromPoint(bounds.left+bounds.width*x,bounds.top+bounds.height*y)));
+              if(points.some(point=>!hero.contains(point))) failures.push('an overlay blocks carousel touch input');
+            }
             const primary=document.querySelector('.consultation-action'),phone=document.querySelector('.phone-action');
             if(primary&&phone){const a=primary.getBoundingClientRect(),b=phone.getBoundingClientRect();if(Math.abs(a.width-b.width)>1||Math.abs(a.height-b.height)>1||primary.scrollWidth>primary.clientWidth+1||phone.scrollWidth>phone.clientWidth+1)failures.push('home actions symmetry '+JSON.stringify({primary:{width:a.width,height:a.height,scroll:primary.scrollWidth,client:primary.clientWidth},phone:{width:b.width,height:b.height,scroll:phone.scrollWidth,client:phone.clientWidth}}));if(parseFloat(getComputedStyle(primary).borderRadius)<a.height/2)failures.push('pill shape');}
             const more=document.querySelector('.home-more');

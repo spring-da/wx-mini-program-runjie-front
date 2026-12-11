@@ -77,6 +77,8 @@ const event = (dataset) => ({ currentTarget: { dataset } })
     assert.ok(fs.existsSync(path.join('miniprogram', slide.src)))
   home.heroChanged({ detail: { current: 2 } })
   assert.equal(home.data.heroIndex, 2)
+  home.heroChanged({ detail: { current: 7 } })
+  assert.equal(home.data.heroIndex, 2, 'An index from an earlier carousel cannot hide the active slide action')
   home.heroChanged({ detail: { current: 0 } })
   assert.equal(home.data.heroIndex, 0)
   home.about()
@@ -645,6 +647,7 @@ const event = (dataset) => ({ currentTarget: { dataset } })
   }
   await homeCoverPage.load()
   assert.equal(homeCoverPage.data.caseCover, '/assets/hero-retro-v1.jpg', 'Configured homeCaseCover wins over automatic case cover')
+  assert.equal(homeCoverPage.data.fabricListEmpty, true, 'A successful empty fabric list shows the empty state')
 
   // Without homeCaseCover, automatic caseCover avoids duplicating heroSlides[0]
   wx.request = (opts) => {
@@ -674,7 +677,11 @@ const event = (dataset) => ({ currentTarget: { dataset } })
       })
       return
     }
-    if (opts.url.includes('/home-carousel') || opts.url.includes('kind=fabric')) {
+    if (opts.url.includes('kind=fabric')) {
+      opts.success({ statusCode: 200, data: [{ id: 'fabric-without-cover', images: [] }] })
+      return
+    }
+    if (opts.url.includes('/home-carousel')) {
       opts.success({ statusCode: 200, data: [] })
       return
     }
@@ -682,6 +689,8 @@ const event = (dataset) => ({ currentTarget: { dataset } })
   }
   await homeCoverPage.load()
   assert.equal(homeCoverPage.data.caseCover, '/assets/hero-modern-v1.jpg', 'Automatic caseCover avoids duplicating hero slide 0')
+  assert.equal(homeCoverPage.data.fabricCover, '')
+  assert.equal(homeCoverPage.data.fabricListEmpty, false, 'A missing cover does not imply an empty fabric list')
   wx.request = savedHomeReq
 
   // 7. settings.ts selectHomeCase & clearHomeCase

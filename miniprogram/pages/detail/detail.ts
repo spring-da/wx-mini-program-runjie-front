@@ -54,8 +54,13 @@ Page({
     }
     let id = q.id || ''
     if (!id && q.scene) {
-      const raw = decodeURIComponent(q.scene).trim()
-      id = /^[a-f0-9]{32}$/i.test(raw) ? 'c_' + raw : raw
+      try {
+        const raw = decodeURIComponent(q.scene).trim()
+        id = /^[a-f0-9]{32}$/i.test(raw) ? 'c_' + raw : raw
+      } catch {
+        this.setData({ loading: false, unavailable: true, error: '案例入口无效，请从案例列表重新打开' })
+        return
+      }
     }
     this.id = id
     this.load()
@@ -248,6 +253,7 @@ Page({
     wx.switchTab({ url: '/pages/index/index' })
   },
   catalog() {
+    wx.setStorageSync('rj_catalog_kind', 'case')
     wx.switchTab({ url: '/pages/catalog/catalog' })
   },
   consult() {

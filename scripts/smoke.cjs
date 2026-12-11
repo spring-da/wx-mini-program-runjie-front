@@ -357,7 +357,8 @@ function community(caseId) {
   assert.equal((await fetch(home.data.heroSlides[0].src)).status, 200)
   const destinations = []
   wx.navigateTo = ({ url }) => destinations.push(url)
-  home.openFeatured({ currentTarget: { dataset: { id: home.data.heroSlides[1].id } } })
+  home.heroChanged({ detail: { current: 1 } })
+  await home.openFeatured()
   assert.deepEqual(destinations, ['/pages/detail/detail?id=' + content.id])
   const confirmModal = wx.showModal
   wx.showModal = (options) => options.success({ confirm: false })

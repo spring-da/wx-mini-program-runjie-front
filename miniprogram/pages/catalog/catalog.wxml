@@ -82,10 +82,10 @@
   <view wx:elif="{{!error}}" class="catalog-empty">
     <empty-state
       title="{{query || category !== '全部' || style !== '全部' ? '没有找到符合条件的结果' : kind === 'case' ? '案例正在整理' : '布料样本正在整理'}}"
-      description="{{query || category !== '全部' || style !== '全部' ? '试试其他关键词，或清除条件看看全部。' : '可以把喜欢的颜色和款式告诉闰姐。'}}"
+      description="{{query || category !== '全部' || style !== '全部' ? '试试其他关键词，或清除条件看看全部。' : kind === 'fabric' ? '告诉闰姐您喜欢的颜色和手感，闰姐会在「我的咨询」回复可选布料。' : '可以把喜欢的颜色和款式告诉闰姐。'}}"
     />
     <button wx:if="{{query || category !== '全部' || style !== '全部'}}" size="mini" class="outline" bindtap="clearResults">查看全部</button>
-    <button wx:else size="mini" class="outline" bindtap="consult">留个需求</button>
+    <button wx:else size="mini" class="outline" bindtap="consult">{{kind === 'fabric' ? '咨询可选布料' : '留个需求'}}</button>
   </view>
   <bottom-sheet
     visible="{{sheet !== ''}}"
@@ -131,6 +131,7 @@
     </view>
   </bottom-sheet>
   <page-container
+    wx:if="{{backGuard}}"
     show="{{backGuard}}"
     duration="{{0}}"
     overlay="{{false}}"

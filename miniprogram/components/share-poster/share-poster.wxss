@@ -45,7 +45,7 @@
   font-weight: 600;
   color: var(--ink, #2b231d);
 }
-button.poster-close {
+.poster-heading .poster-close {
   display: flex !important;
   align-items: center;
   justify-content: center;
@@ -105,7 +105,7 @@ button.poster-close {
   border-radius: 10px;
   background: #ece4d6;
 }
-button.poster-mode-btn {
+.poster-modes .poster-mode-btn {
   flex: 1 1 0;
   width: auto !important;
   min-width: 0;
@@ -121,7 +121,7 @@ button.poster-mode-btn {
   background: transparent;
   box-shadow: none;
 }
-button.poster-mode-btn.active {
+.poster-modes .poster-mode-btn.active {
   color: var(--ink, #2b231d);
   font-weight: 600;
   background: #fffdfa;
@@ -149,7 +149,7 @@ button.poster-mode-btn.active {
   gap: 6px;
   height: 40px;
 }
-button.poster-thumb-btn {
+.poster-thumbs-list .poster-thumb-btn {
   flex: none;
   display: block;
   width: 38px !important;
@@ -164,7 +164,7 @@ button.poster-thumb-btn {
   overflow: hidden;
   line-height: 1;
 }
-button.poster-thumb-btn.active {
+.poster-thumbs-list .poster-thumb-btn.active {
   border-color: #a64c2c;
 }
 .poster-thumb-img {
@@ -186,7 +186,7 @@ button.poster-thumb-btn.active {
   font-size: 12px;
   color: var(--muted, #706b61);
 }
-button.poster-retry {
+.poster-status .poster-retry {
   margin-top: 12px !important;
   min-height: 44px;
   padding: 0 18px;
@@ -203,7 +203,7 @@ button.poster-retry {
   gap: 8px;
   margin-top: 8px;
 }
-.poster-actions button {
+.poster-actions .poster-action {
   flex: 1 1 0;
   width: auto !important;
   min-width: 0;

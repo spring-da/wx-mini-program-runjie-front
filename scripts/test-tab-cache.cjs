@@ -523,18 +523,17 @@ async function finish(promise, overrides = {}, failRoute = '') {
   freshCarousel[0].image.url = 'https://example.test/fresh-original'
   freshCarousel[0].image.previewUrl = 'https://example.test/same-origin-preview'
   await finish(home.load(), { '/home-carousel': expiredCarousel })
-  const clickedSlide = workbenchEvent({ id: home.data.heroSlides[0].id })
-  await finish(home.openFeatured(clickedSlide), { '/home-carousel': freshCarousel })
+  await finish(home.openFeatured(), { '/home-carousel': freshCarousel })
   assert.equal(downloadedPhotos.at(-1), freshCarousel[0].image.previewUrl, 'Preview refreshes the original even when the thumbnail is fresh')
   assert.equal(previews.at(-1), 'wxfile://tab-cache-photo')
   const previewCount = previews.length
   const downloadPhoto = wx.downloadFile
   wx.downloadFile = ({ success }) => success({ statusCode: 503 })
-  await home.openFeatured(clickedSlide)
+  await home.openFeatured()
   assert.equal(previews.length, previewCount, 'A failed download must not open a blank preview')
   assert.match(toasts.at(-1), /无法下载照片/)
   wx.downloadFile = downloadPhoto
-  await home.openFeatured(clickedSlide)
+  await home.openFeatured()
   assert.equal(previews.length, previewCount + 1, 'The viewer can retry immediately after a download error')
   const eightSlides = Array.from({ length: 8 }, (_, i) => ({ ...freshCarousel[0], title: '轮播 ' + (i + 1) }))
   await finish(home.load(), { '/home-carousel': eightSlides })

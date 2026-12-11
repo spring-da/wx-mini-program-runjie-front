@@ -59,6 +59,7 @@ Page({
     caseCover: '',
     caseCoverDownload: '',
     fabricCover: '',
+    fabricListEmpty: false,
     heroSlides: inspiration,
     failedHero: {} as Record<string, boolean>,
     sheet: 'about',
@@ -161,13 +162,17 @@ Page({
       })
   },
   heroChanged(e: WechatMiniprogram.CustomEvent<{ current: number }>) {
-    this.setData({ heroIndex: e.detail.current })
+    const index = e.detail.current
+    if (this.data.heroSlides[index]) this.setData({ heroIndex: index })
   },
-  async openFeatured(e: WechatMiniprogram.BaseEvent) {
-    const slide = this.data.heroSlides.find((item) => item.id === e.currentTarget.dataset.id)
+  async openFeatured() {
+    const slide = this.data.heroSlides[this.data.heroIndex]
     if (!slide) return
     if (slide.caseId) {
-      wx.navigateTo({ url: '/pages/detail/detail?id=' + encodeURIComponent(slide.caseId) })
+      wx.navigateTo({
+        url: '/pages/detail/detail?id=' + encodeURIComponent(slide.caseId),
+        fail: () => notify(new Error('暂时无法打开案例，请稍后重试')),
+      })
     } else if (slide.photo) {
       if (imageLinksNeedRefresh([slide.photo.previewUrl || slide.photo.url])) await this.load()
       if (!this.visible) return
@@ -274,6 +279,7 @@ Page({
             fabricCover: fabricResult.status === 'fulfilled'
               ? cover(fabricResult.value.find((item) => !item.id.startsWith('c_debug_')))
               : this.data.fabricCover,
+            fabricListEmpty: fabricResult.status === 'fulfilled' ? !fabricResult.value.length : this.data.fabricListEmpty,
             error: failures.length ? message(failures[0].reason) : '',
           },
           () => {

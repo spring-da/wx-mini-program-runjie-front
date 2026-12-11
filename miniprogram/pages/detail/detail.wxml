@@ -228,7 +228,7 @@
     shop-name="{{settings.name}}"
     tagline="{{settings.tagline}}"
     phone="{{settings.phone}}"
-    wechat-id="{{settings.wechatId}}"
+    wechat-id="{{settings.wechatId || ''}}"
     service-area="{{settings.serviceArea}}"
     wechat-qr-url="{{(settings.wechatQr && (settings.wechatQr.localPath || settings.wechatQr.previewUrl || settings.wechatQr.url)) || ''}}"
     bind:close="closePoster"

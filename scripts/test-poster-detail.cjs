@@ -363,6 +363,18 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   await legacy.pendingLoad
   assert.equal(legacy.id, 'c_legacy99')
 
+  const invalidEntry = mountPage('../miniprogram/pages/detail/detail.ts')
+  const beforeInvalidEntry = requests.length
+  assert.doesNotThrow(() => invalidEntry.onLoad({ scene: '%E4%B8' }))
+  assert.equal(invalidEntry.data.loading, false)
+  assert.equal(invalidEntry.data.unavailable, true)
+  assert.match(invalidEntry.data.error, /案例入口无效/)
+  assert.equal(requests.length, beforeInvalidEntry)
+  storage.set('rj_catalog_kind', 'fabric')
+  invalidEntry.catalog()
+  assert.equal(storage.get('rj_catalog_kind'), 'case')
+  storage.delete('rj_catalog_kind')
+
   // 3. Home page shop poster modal & real cover share
   const indexPage = mountPage('../miniprogram/pages/index/index.ts')
   indexPage.setData({

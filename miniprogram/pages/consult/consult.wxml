@@ -471,6 +471,7 @@
     </bottom-sheet>
   </view>
   <page-container
+    wx:if="{{backGuard}}"
     show="{{backGuard}}"
     duration="{{0}}"
     overlay="{{false}}"
