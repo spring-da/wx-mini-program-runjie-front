@@ -50,7 +50,10 @@ button.editor-photo {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
+}
+.editor-style-chips + .input {
+  margin-top: 12px;
 }
 .editor-style-chips button.style-preset {
   width: auto !important;

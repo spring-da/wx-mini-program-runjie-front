@@ -281,6 +281,14 @@ async function connect() {
               if (!cover || getComputedStyle(cover).objectFit !== 'cover' || Math.abs(ratio - 4 / 3) > 0.15) {
                 failures.push('case cover is not 4:3 full-bleed');
               }
+              for (const chips of document.querySelectorAll('.editor-style-chips')) {
+                const next = chips.nextElementSibling;
+                if (next && next.matches('.input')) {
+                  if (next.getBoundingClientRect().top - chips.getBoundingClientRect().bottom < 10) {
+                    failures.push('editor preset chips too close to input');
+                  }
+                }
+              }
             }
             const mapButton=document.querySelector('.choose-map');
             if(mapButton){
@@ -383,6 +391,16 @@ async function connect() {
               const bounds=el=>el.getBoundingClientRect();
               if(!document.querySelector('.order-trace-row')||riskBtns.length!==2||riskBtns.some(b=>bounds(b).height<44||bounds(b).width<44||b.scrollWidth>b.clientWidth+1))
                 failures.push('admin order risk actions clipped');
+              for(const presets of document.querySelectorAll('.note-presets')){
+                const box=presets.nextElementSibling?.querySelector('.textarea-box');
+                if(!box||bounds(box).top-bounds(presets).bottom<10)
+                  failures.push('admin order preset chips too close to textarea');
+              }
+              for(const box of document.querySelectorAll('.textarea-box')){
+                const ta=box.querySelector('textarea');
+                if(!ta||bounds(ta).top-bounds(box).top<8||bounds(ta).left-bounds(box).left<10)
+                  failures.push('admin order textarea inner padding collapsed');
+              }
             }
             for(const card of document.querySelectorAll('.case-card')){
               const bounds=card.getBoundingClientRect();

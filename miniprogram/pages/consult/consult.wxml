@@ -293,6 +293,7 @@
     <bottom-sheet
       visible="{{photosOpen}}"
       title="沙发照片"
+      overlay-scope="consult"
       body-height="{{280}}"
       footer="{{true}}"
       bind:close="closePhotos"
@@ -361,11 +362,11 @@
     <bottom-sheet
       visible="{{preferencesOpen}}"
       title="说说您的想法"
-      body-height="{{340}}"
+      body-height="{{360}}"
       footer="{{true}}"
       bind:close="closePreferences"
     >
-      <view class="field">
+      <view class="field preference-field">
         <text class="label">沙发类型</text>
         <view class="sofa-type-chips">
           <button
@@ -382,17 +383,19 @@
           </button>
         </view>
       </view>
-      <view class="field">
+      <view class="field preference-field">
         <text class="label">颜色、款式或制作要求</text>
-        <textarea
-          fixed="{{true}}"
-          class="textarea"
-          placeholder-class="field-placeholder"
-          value="{{preferenceDraft.needs}}"
-          bindinput="preferenceInput"
-          maxlength="1000"
-          placeholder="想换什么颜色，做几件，或保留原样式…"
-        />
+        <view class="textarea-box">
+          <textarea
+            fixed="{{true}}"
+            class="textarea"
+            placeholder-class="field-placeholder"
+            value="{{preferenceDraft.needs}}"
+            bindinput="preferenceInput"
+            maxlength="1000"
+            placeholder="想换什么颜色，做几件，或保留原样式…"
+          />
+        </view>
         <view class="textarea-counter">{{preferenceDraft.needs.length}} / 1000</view>
       </view>
       <view slot="footer" class="sheet-actions">

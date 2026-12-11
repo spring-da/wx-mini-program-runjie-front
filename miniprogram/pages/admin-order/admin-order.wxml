@@ -66,9 +66,11 @@
           data-preset="{{item}}" bindtap="appendReplyPreset" disabled="{{busy}}">+ {{item}}</button>
       </view>
       <view class="manage-field">
-        <textarea class="textarea reply-input" value="{{replyText}}" bindinput="replyInput" maxlength="500"
-          placeholder="告诉客户下一步怎么联系或补充哪些信息" placeholder-class="field-placeholder"
-          disabled="{{busy}}" aria-label="回复内容" />
+        <view class="textarea-box">
+          <textarea class="textarea reply-input" value="{{replyText}}" bindinput="replyInput" maxlength="500"
+            placeholder="告诉客户下一步怎么联系或补充哪些信息" placeholder-class="field-placeholder"
+            disabled="{{busy}}" aria-label="回复内容" />
+        </view>
       </view>
       <view wx:if="{{replyError}}" class="manage-error reply-error" aria-role="alert">{{replyError}}</view>
       <view class="manage-note reply-visibility">发送后，客户可在「我的咨询」查看。</view>
@@ -104,9 +106,11 @@
           data-preset="{{item}}" bindtap="appendNotePreset" disabled="{{busy}}">+ {{item}}</button>
       </view>
       <view class="manage-field">
-        <textarea class="textarea note-input" value="{{noteText}}" bindinput="noteInput" maxlength="1000"
-          placeholder="记录量尺时间、布料偏好或预算（仅闰姐自己可见，客户看不到）" placeholder-class="field-placeholder"
-          disabled="{{busy}}" aria-label="店主私密备注" />
+        <view class="textarea-box">
+          <textarea class="textarea note-input" value="{{noteText}}" bindinput="noteInput" maxlength="1000"
+            placeholder="记录量尺时间、布料偏好或预算（仅闰姐自己可见，客户看不到）" placeholder-class="field-placeholder"
+            disabled="{{busy}}" aria-label="店主私密备注" />
+        </view>
       </view>
       <view wx:if="{{noteError}}" class="manage-error reply-error" aria-role="alert">{{noteError}}</view>
       <view class="manage-note note-footer-note">仅工作台内部可见，支持在需求列表搜索关键词快速查找。</view>

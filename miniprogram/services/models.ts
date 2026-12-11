@@ -274,6 +274,13 @@ export const defaultSettings: Settings = {
   bookingStatus: 'open',
   bookingNotice: '先聊需求，再确认报价与工期',
 }
+export const legacyShopName = '闰姐沙发换衣铺'
+
+export function normalizeShopName(value?: string): string {
+  const trimmed = value?.trim() || ''
+  return !trimmed || trimmed === legacyShopName ? defaultSettings.name : trimmed
+}
+
 export function hasServiceArea(value?: string): boolean {
   const area = value?.trim()
   return (
@@ -285,7 +292,13 @@ export function hasServiceArea(value?: string): boolean {
 }
 
 export function publicSettings(settings: Settings): Settings {
-  return hasServiceArea(settings.serviceArea) ? settings : { ...settings, serviceArea: defaultSettings.serviceArea }
+  const name = normalizeShopName(settings.name)
+  const serviceArea = hasServiceArea(settings.serviceArea)
+    ? settings.serviceArea
+    : defaultSettings.serviceArea
+  return name === settings.name && serviceArea === settings.serviceArea
+    ? settings
+    : { ...settings, name, serviceArea }
 }
 export function money(cents: number): string {
   return (cents / 100).toFixed(2)

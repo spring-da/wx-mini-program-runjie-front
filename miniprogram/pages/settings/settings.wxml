@@ -30,9 +30,11 @@
             </view>
             <view class="manage-field {{activeField === 'homeSubtitle' ? 'field-active' : ''}}">
               <text class="label">首页副标题</text>
-              <textarea class="textarea" value="{{form.homeSubtitle}}" data-field="homeSubtitle" bindinput="input" maxlength="80"
-                placeholder="按沙发尺寸定做，先看看实拍和布料。" placeholder-class="field-placeholder"
-                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="首页副标题" />
+              <view class="textarea-box">
+                <textarea class="textarea home-subtitle-input" value="{{form.homeSubtitle}}" data-field="homeSubtitle" bindinput="input" maxlength="80"
+                  placeholder="按沙发尺寸定做，先看看实拍和布料。" placeholder-class="field-placeholder"
+                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="首页副标题" />
+              </view>
             </view>
           </view>
           <view class="manage-block">
@@ -71,9 +73,11 @@
             </view>
             <view class="manage-field {{activeField === 'serviceArea' ? 'field-active' : ''}}">
               <text class="label">服务乡镇 / 村庄</text>
-              <textarea class="textarea" value="{{form.serviceArea}}" data-field="serviceArea" bindinput="input" maxlength="300"
-                placeholder="填写实际服务的乡镇或村庄" placeholder-class="field-placeholder"
-                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="服务乡镇或村庄" />
+              <view class="textarea-box">
+                <textarea class="textarea" value="{{form.serviceArea}}" data-field="serviceArea" bindinput="input" maxlength="300"
+                  placeholder="填写实际服务的乡镇或村庄" placeholder-class="field-placeholder"
+                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="服务乡镇或村庄" />
+              </view>
               <view wx:if="{{!serviceAreaReady}}" class="help">待补实际服务范围，顾客会看到请先咨询的提示。</view>
             </view>
             <view class="manage-field {{activeField === 'contactHours' ? 'field-active' : ''}}">
@@ -131,9 +135,11 @@
             </view>
             <view class="manage-field {{activeField === 'bookingNotice' ? 'field-active' : ''}}">
               <text class="label">咨询提示语</text>
-              <textarea class="textarea" value="{{form.bookingNotice}}" data-field="bookingNotice" bindinput="input" maxlength="300"
-                placeholder="例如：做活时回复稍慢，着急可以直接打电话" placeholder-class="field-placeholder"
-                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="咨询提示语" />
+              <view class="textarea-box">
+                <textarea class="textarea" value="{{form.bookingNotice}}" data-field="bookingNotice" bindinput="input" maxlength="300"
+                  placeholder="例如：做活时回复稍慢，着急可以直接打电话" placeholder-class="field-placeholder"
+                  bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="咨询提示语" />
+              </view>
             </view>
           </view>
           <view class="manage-block notify-card">
@@ -152,10 +158,12 @@
         <view wx:else class="manage-block">
           <view class="manage-field {{activeField === 'introduction' ? 'field-active' : ''}}">
             <text class="label">店铺介绍</text>
-            <textarea class="textarea shop-introduction" value="{{form.introduction}}" data-field="introduction"
-              bindinput="input" maxlength="900" placeholder="介绍您做沙发套的经验和服务"
-              placeholder-class="field-placeholder"
-              bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="关于闰姐" />
+            <view class="textarea-box">
+              <textarea class="textarea shop-introduction" value="{{form.introduction}}" data-field="introduction"
+                bindinput="input" maxlength="900" placeholder="介绍您做沙发套的经验和服务"
+                placeholder-class="field-placeholder"
+                bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="关于闰姐" />
+            </view>
             <view class="help">显示在首页的「关于闰姐」。</view>
           </view>
         </view>

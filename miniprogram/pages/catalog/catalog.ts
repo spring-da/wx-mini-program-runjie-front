@@ -1,4 +1,4 @@
-import { api, message, notify } from '../../services/api'
+import { api, clearTransientOverlay, message, notify } from '../../services/api'
 import { Content, imageLinksNeedRefresh } from '../../services/models'
 import { dataVersion, markUpdated } from '../../services/updates'
 import { enablePublicSharing } from '../../services/sharing'
@@ -50,6 +50,7 @@ Page({
   pendingLoad: null as { key: string; promise: Promise<void> } | null,
   searchTimer: null as ReturnType<typeof setTimeout> | null,
   onShow() {
+    clearTransientOverlay()
     armTabBackGuard(this, '/pages/catalog/catalog')
     const kind = wx.getStorageSync('rj_catalog_kind')
     if (kind) wx.removeStorageSync('rj_catalog_kind')

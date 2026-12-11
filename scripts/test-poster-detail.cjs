@@ -168,6 +168,7 @@ const { config } = require('../miniprogram/config.ts')
 Object.assign(config, { apiBase: 'https://poster.test/api', developmentLogin: false })
 
 const { shopShare } = require('../miniprogram/services/sharing.ts')
+const { defaultSettings, publicSettings } = require('../miniprogram/services/models.ts')
 
 function mountPage(file) {
   delete require.cache[require.resolve(file)]
@@ -182,7 +183,7 @@ function mountPage(file) {
   return inst
 }
 
-function mountComponent(file, initialProps = {}) {
+function mountComponent(file, initialProps = {}, onEvent = null) {
   delete require.cache[require.resolve(file)]
   require(file)
   const events = []
@@ -199,6 +200,7 @@ function mountComponent(file, initialProps = {}) {
     createSelectorQuery,
     triggerEvent(name, detail) {
       events.push({ name, detail })
+      onEvent?.(name, detail)
     },
     setData(patch) {
       Object.assign(this.data, patch)
@@ -209,7 +211,35 @@ function mountComponent(file, initialProps = {}) {
   for (const [k, fn] of Object.entries(componentDefinition.methods || {})) {
     inst[k] = fn
   }
-  return { inst, lifetimes: componentDefinition.lifetimes || {} }
+  return {
+    inst,
+    lifetimes: componentDefinition.lifetimes || {},
+    pageLifetimes: componentDefinition.pageLifetimes || {},
+    observers: componentDefinition.observers || {},
+  }
+}
+
+function mountBottomSheet(overlayScope, onClose) {
+  const mounted = mountComponent(
+    '../miniprogram/components/bottom-sheet/bottom-sheet.ts',
+    { overlayScope },
+    (name) => {
+      if (name === 'close') onClose?.()
+    },
+  )
+  return {
+    ...mounted,
+    syncVisible(visible) {
+      mounted.inst.setData({ visible })
+      mounted.observers.visible?.call(mounted.inst, visible)
+    },
+    pageHide() {
+      mounted.pageLifetimes.hide?.call(mounted.inst)
+    },
+    pageShow() {
+      mounted.pageLifetimes.show?.call(mounted.inst)
+    },
+  }
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 30))
@@ -577,7 +607,272 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   assert.equal(poster3.data.qrKind, '')
   assert.equal(poster3.data.posterPath, '/tmp/poster-out.png')
 
-  console.log('PASS: detail slider, 32-hex scene decode, real share covers, multi-photo collage, and share-poster menus/fallbacks.')
+  // 7. Production OSS regression: url & thumbnailUrl fail wx.downloadFile (307 to OSS), while previewUrl succeeds
+  wxacodeFails = false
+  const ossCasePayload = {
+    id: 'c_oss_case',
+    kind: 'case',
+    title: '银灰花边 · 转角换新',
+    category: '转角',
+    style: '蕾丝花边',
+    description: '银灰色套面搭配浅色蕾丝花边。',
+    images: [
+      {
+        id: 'oss_a1',
+        url: 'https://poster.test/api/media/oss-a1/file',
+        thumbnailUrl: 'https://poster.test/api/media/oss-a1/file?variant=thumb',
+        previewUrl: 'https://poster.test/api/media/oss-a1/file?variant=preview',
+      },
+      {
+        id: 'oss_a2',
+        url: 'https://poster.test/api/media/oss-a2/file',
+        thumbnailUrl: 'https://poster.test/api/media/oss-a2/file?variant=thumb',
+        previewUrl: 'https://poster.test/api/media/oss-a2/file?variant=preview',
+      },
+    ],
+    beforeImages: [
+      {
+        id: 'oss_b1',
+        url: 'https://poster.test/api/media/oss-b1/file',
+        thumbnailUrl: 'https://poster.test/api/media/oss-b1/file?variant=thumb',
+        previewUrl: 'https://poster.test/api/media/oss-b1/file?variant=preview',
+      },
+    ],
+  }
+  const ossSettings = {
+    ...shopSettings,
+    wechatQr: {
+      id: 'm_oss_qr',
+      url: 'https://poster.test/api/media/oss-qr/file',
+      thumbnailUrl: 'https://poster.test/api/media/oss-qr/file?variant=thumb',
+      previewUrl: 'https://poster.test/api/media/oss-qr/file?variant=preview',
+    },
+  }
+  failUrls = new Set([
+    'https://poster.test/api/media/oss-a1/file',
+    'https://poster.test/api/media/oss-a1/file?variant=thumb',
+    'https://poster.test/api/media/oss-a2/file',
+    'https://poster.test/api/media/oss-a2/file?variant=thumb',
+    'https://poster.test/api/media/oss-b1/file',
+    'https://poster.test/api/media/oss-b1/file?variant=thumb',
+    'https://poster.test/api/media/oss-qr/file',
+    'https://poster.test/api/media/oss-qr/file?variant=thumb',
+  ])
+  responders = [
+    { match: (m, r) => m === 'GET' && r === '/content/c_oss_case', handle: () => ({ data: ossCasePayload }) },
+    { match: (m, r) => m === 'GET' && r === '/settings', handle: () => ({ data: ossSettings }) },
+    { match: (m, r) => m === 'GET' && r.startsWith('/content?kind=case'), handle: () => ({ data: [ossCasePayload] }) },
+    { match: (m, r) => m === 'GET' && r === '/home-carousel', handle: () => ({ data: [] }) },
+    { match: (m, r) => m === 'GET' && r.startsWith('/content?kind=fabric'), handle: () => ({ data: [] }) },
+  ]
+
+  const ossDetail = mountPage('../miniprogram/pages/detail/detail.ts')
+  ossDetail.onLoad({ id: 'c_oss_case' })
+  await ossDetail.pendingLoad
+  assert.deepEqual(ossDetail.data.posterImages, [
+    'https://poster.test/api/media/oss-a1/file?variant=thumb',
+    'https://poster.test/api/media/oss-a2/file?variant=thumb',
+  ])
+  assert.deepEqual(ossDetail.data.posterDownloadUrls, [
+    'https://poster.test/api/media/oss-a1/file?variant=preview',
+    'https://poster.test/api/media/oss-a2/file?variant=preview',
+  ])
+
+  const dlBeforeOssSingle = downloads.length
+  const { inst: ossPoster, lifetimes: lifeOss } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
+    visible: true,
+    mode: 'case',
+    caseId: ossCasePayload.id,
+    title: ossCasePayload.title,
+    coverUrl: ossCasePayload.images[0].thumbnailUrl,
+    coverDownloadUrl: ossCasePayload.images[0].previewUrl,
+    beforeUrl: ossCasePayload.beforeImages[0].thumbnailUrl,
+    beforeDownloadUrl: ossCasePayload.beforeImages[0].previewUrl,
+    images: ossDetail.data.posterImages,
+    downloadUrls: ossDetail.data.posterDownloadUrls,
+    wechatQrUrl: ossSettings.wechatQr.previewUrl,
+  })
+  await ossPoster.generate(true)
+  await flush()
+  const ossSingleDls = downloads.slice(dlBeforeOssSingle).filter((u) => !u.includes('/wxacode'))
+  assert.deepEqual(ossSingleDls, ['https://poster.test/api/media/oss-a1/file?variant=preview'])
+  assert.equal(lastCanvas.drawCalls.length, 2)
+  assert.notEqual(lastCanvas.drawCalls[0].src, '/assets/hero-cream-v1.jpg')
+
+  // Switch to cover index 1 + collage -> both after2 & before1 download via variant=preview without fallback
+  const dlBeforeOssCollage = downloads.length
+  ossPoster.selectCover({ currentTarget: { dataset: { index: 1 } } })
+  await flush()
+  ossPoster.switchLayout({ currentTarget: { dataset: { style: 'collage' } } })
+  await flush()
+  const ossCollageDls = downloads.slice(dlBeforeOssCollage).filter((u) => !u.includes('/wxacode'))
+  assert.ok(ossCollageDls.includes('https://poster.test/api/media/oss-a2/file?variant=preview'))
+  assert.ok(ossCollageDls.includes('https://poster.test/api/media/oss-b1/file?variant=preview'))
+  assert.equal(lastCanvas.drawCalls.length, 3)
+  assert.ok(lastCanvas.drawCalls.every((call) => call.src !== '/assets/hero-cream-v1.jpg'))
+
+  // When wxacode fails, wechatQrUrl (previewUrl) still renders on Canvas
+  wxacodeFails = true
+  await ossPoster.generate(true)
+  await flush()
+  assert.equal(ossPoster.data.qrKind, 'wechat')
+  assert.ok(downloads.includes('https://poster.test/api/media/oss-qr/file?variant=preview'))
+  lifeOss.detached?.call(ossPoster)
+
+  // Home page shop poster pairs thumbnailUrl (display) with previewUrl (Canvas download)
+  const ossIndex = mountPage('../miniprogram/pages/index/index.ts')
+  await ossIndex.load()
+  ossIndex.openPoster()
+  assert.deepEqual(ossIndex.data.posterImages, [
+    'https://poster.test/api/media/oss-a1/file?variant=thumb',
+  ])
+  assert.deepEqual(ossIndex.data.posterDownloadUrls, [
+    'https://poster.test/api/media/oss-a1/file?variant=preview',
+  ])
+  assert.equal(ossIndex.data.caseCoverDownload, 'https://poster.test/api/media/oss-a1/file?variant=preview')
+
+  failUrls = new Set()
+  wxacodeFails = false
+
+  // 8. Native full-screen preview (wx.previewImage) triggers BOTH Page.onHide and <bottom-sheet> pageLifetimes.hide:
+  // open sheets/posters must remain open & rendered on return regardless of callback order, while real onHide still closes them.
+  ossIndex.closePoster()
+  const homeSheet = mountBottomSheet('index', () => {
+    ossIndex.closeSheet()
+    homeSheet.syncVisible(false)
+  })
+  ossIndex.onShow()
+  ossIndex.service()
+  homeSheet.syncVisible(true)
+  assert.equal(ossIndex.data.sheet, 'service')
+  assert.equal(ossIndex.data.sheetVisible, true)
+  assert.equal(homeSheet.inst.data.rendered, true)
+  assert.equal(ossIndex.data.backGuard, true)
+  const previewsBeforeHomeQr = previews.length
+  await ossIndex.previewWechatQr()
+  assert.equal(previews.length, previewsBeforeHomeQr + 1)
+  // Order A: Page.onHide fires first, then <bottom-sheet> pageLifetimes.hide fires
+  ossIndex.onHide()
+  homeSheet.pageHide()
+  assert.equal(ossIndex.data.sheetVisible, true, 'QR fullscreen preview must not close home service sheet')
+  assert.equal(homeSheet.inst.data.rendered, true, '<bottom-sheet> must stay rendered during QR preview')
+  assert.equal(ossIndex.data.sheet, 'service')
+  assert.equal(ossIndex.data.backGuard, false, 'backGuard disarms while native preview is active')
+  ossIndex.onShow()
+  homeSheet.pageShow()
+  assert.equal(ossIndex.data.sheetVisible, true)
+  assert.equal(homeSheet.inst.data.rendered, true)
+  assert.equal(ossIndex.data.sheet, 'service')
+  assert.equal(ossIndex.data.backGuard, true, 'backGuard re-arms on return to open home service sheet')
+  homeSheet.pageHide()
+  ossIndex.onHide()
+  assert.equal(ossIndex.data.sheetVisible, false, 'Real tab switch after return still closes home service sheet')
+  assert.equal(homeSheet.inst.data.rendered, false)
+  assert.equal(ossIndex.data.backGuard, false)
+
+  // Home poster modal survives previewPoster() full-screen zoom
+  ossIndex.onShow()
+  ossIndex.openPoster()
+  assert.equal(ossIndex.data.posterOpen, true)
+  assert.equal(ossIndex.data.backGuard, true)
+  poster3.previewPoster()
+  ossIndex.onHide()
+  assert.equal(ossIndex.data.posterOpen, true)
+  assert.equal(ossIndex.data.backGuard, false)
+  ossIndex.onShow()
+  assert.equal(ossIndex.data.posterOpen, true)
+  assert.equal(ossIndex.data.backGuard, true)
+  ossIndex.onHide()
+  assert.equal(ossIndex.data.posterOpen, false)
+
+  // Detail WeChat QR sheet survives previewWechatQr() when <bottom-sheet> pageLifetimes.hide fires BEFORE Page.onHide
+  const detailSheet = mountBottomSheet('detail', () => {
+    ossDetail.closeWechat()
+    detailSheet.syncVisible(false)
+  })
+  ossDetail.openWechat()
+  detailSheet.syncVisible(true)
+  assert.equal(ossDetail.data.wechatSheet, true)
+  assert.equal(detailSheet.inst.data.rendered, true)
+  await ossDetail.previewWechatQr()
+  // Order B: <bottom-sheet> pageLifetimes.hide fires first, then Page.onHide fires
+  detailSheet.pageHide()
+  ossDetail.onHide()
+  assert.equal(ossDetail.data.wechatSheet, true)
+  assert.equal(detailSheet.inst.data.rendered, true)
+  detailSheet.pageShow()
+  ossDetail.onShow()
+  assert.equal(ossDetail.data.wechatSheet, true)
+  assert.equal(detailSheet.inst.data.rendered, true)
+  detailSheet.pageHide()
+  ossDetail.onHide()
+  assert.equal(ossDetail.data.wechatSheet, false)
+  assert.equal(detailSheet.inst.data.rendered, false)
+
+  // Mine service sheet survives previewWechatQr() with mounted <bottom-sheet>
+  const ossMine = mountPage('../miniprogram/pages/mine/mine.ts')
+  ossMine.load = async () => {}
+  ossMine.loadProfile = async () => {}
+  ossMine.setData({ settings: ossSettings })
+  const mineSheet = mountBottomSheet('mine', () => {
+    ossMine.closeService()
+    mineSheet.syncVisible(false)
+  })
+  ossMine.onShow()
+  ossMine.service()
+  mineSheet.syncVisible(true)
+  assert.equal(ossMine.data.serviceSheet, true)
+  await ossMine.previewWechatQr()
+  mineSheet.pageHide()
+  ossMine.onHide()
+  assert.equal(ossMine.data.serviceSheet, true)
+  assert.equal(mineSheet.inst.data.rendered, true)
+  ossMine.onShow()
+  mineSheet.pageShow()
+  assert.equal(ossMine.data.serviceSheet, true)
+  assert.equal(mineSheet.inst.data.rendered, true)
+  assert.equal(ossMine.data.backGuard, true)
+  ossMine.onHide()
+  mineSheet.pageHide()
+  assert.equal(ossMine.data.serviceSheet, false)
+  assert.equal(mineSheet.inst.data.rendered, false)
+
+  // Order detail WeChat QR sheet survives previewWechatQr() with mounted <bottom-sheet>
+  const ossOrder = mountPage('../miniprogram/pages/order/order.ts')
+  ossOrder.load = async () => true
+  ossOrder.setData({ settings: ossSettings })
+  const orderSheet = mountBottomSheet('order', () => {
+    ossOrder.closeWechat()
+    orderSheet.syncVisible(false)
+  })
+  ossOrder.openWechat()
+  orderSheet.syncVisible(true)
+  await ossOrder.previewWechatQr()
+  orderSheet.pageHide()
+  ossOrder.onHide()
+  assert.equal(ossOrder.data.wechatSheet, true)
+  assert.equal(orderSheet.inst.data.rendered, true)
+  ossOrder.onShow()
+  orderSheet.pageShow()
+  assert.equal(ossOrder.data.wechatSheet, true)
+  assert.equal(orderSheet.inst.data.rendered, true)
+  orderSheet.pageHide()
+  ossOrder.onHide()
+  assert.equal(ossOrder.data.wechatSheet, false)
+  assert.equal(orderSheet.inst.data.rendered, false)
+
+  // 9. Legacy shop name upgrade ('闰姐沙发换衣铺' -> '闰姐的沙发衣橱') while preserving custom names
+  assert.equal(
+    publicSettings({ ...defaultSettings, name: '闰姐沙发换衣铺' }).name,
+    '闰姐的沙发衣橱',
+  )
+  assert.equal(
+    publicSettings({ ...defaultSettings, name: '沙发套工作室' }).name,
+    '沙发套工作室',
+  )
+  assert.match(shopShare({ name: '闰姐沙发换衣铺', tagline: '换个沙发套' }).title, /^闰姐的沙发衣橱/)
+
+  console.log('PASS: detail slider, 32-hex scene decode, real share covers, multi-photo collage, OSS previewUrl downloads, transient preview bottom-sheet preservation, shop name upgrade, and share-poster menus/fallbacks.')
 })().catch((err) => {
   console.error(err)
   process.exitCode = 1

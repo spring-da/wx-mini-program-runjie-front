@@ -299,9 +299,11 @@
                 bindtap="deleteAdminComment" disabled="{{!!commentBusyId}}">删除</button>
             </view>
             <view wx:if="{{replyingCommentId === item.id}}" class="comment-reply-box">
-              <textarea class="textarea comment-reply-input" value="{{commentReplyText}}" bindinput="commentReplyInput"
-                maxlength="500" placeholder="以「闰姐」身份回复 {{item.author}}…" placeholder-class="field-placeholder"
-                disabled="{{commentBusyId === item.id}}" aria-label="回复留言内容" />
+              <view class="textarea-box comment-reply-field">
+                <textarea class="textarea comment-reply-input" value="{{commentReplyText}}" bindinput="commentReplyInput"
+                  maxlength="500" placeholder="以「闰姐」身份回复 {{item.author}}…" placeholder-class="field-placeholder"
+                  disabled="{{commentBusyId === item.id}}" aria-label="回复留言内容" />
+              </view>
               <view wx:if="{{commentReplyError}}" class="workbench-error" aria-role="alert">{{commentReplyError}}</view>
               <view class="comment-reply-actions">
                 <button size="mini" class="secondary" bindtap="cancelCommentReply" disabled="{{commentBusyId === item.id}}">取消</button>

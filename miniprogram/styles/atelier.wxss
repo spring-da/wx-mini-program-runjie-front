@@ -75,7 +75,8 @@ button {
 .input,
 .textarea,
 .picker,
-.field-control {
+.field-control,
+.textarea-box {
   border: 1px solid var(--field-border);
   background: var(--field-fill);
 }
@@ -83,16 +84,21 @@ button {
 .textarea:focus,
 .picker:active,
 .field-control:focus-within,
+.textarea-box:focus-within,
 .input.field-active,
 .field-control.field-active,
+.textarea-box.field-active,
 .field-active > .input,
-.field-active > .textarea {
+.field-active > .textarea,
+.field-active > .textarea-box {
   border-color: var(--sage);
   background: var(--field-focus-fill);
   box-shadow: inset 0 0 0 1px var(--sage);
 }
 .field-invalid > .input,
-.field-control.field-invalid {
+.field-control.field-invalid,
+.field-invalid > .textarea-box,
+.textarea-box.field-invalid {
   border-color: var(--brand);
   background: var(--field-invalid-fill);
   box-shadow: inset 0 0 0 1px var(--brand);

@@ -222,6 +222,7 @@ page {
   display: flex;
   align-items: center;
   min-height: 36px;
+  margin-bottom: 6px;
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
@@ -629,25 +630,27 @@ button.comment-delete-btn {
   color: #8a422c;
 }
 .comment-reply-box {
-  margin-top: 10rpx;
-  padding-top: 12rpx;
+  margin-top: 10px;
+  padding-top: 12px;
   border-top: 1rpx solid var(--line);
 }
-.comment-reply-input {
-  width: 100%;
-  min-height: 82px;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--field-border, #d4c8b6);
-  border-radius: 12px;
+.comment-reply-field {
   background: var(--field-fill, #fffcf6);
+}
+.comment-reply-field > .comment-reply-input {
+  height: 68px;
+  min-height: 68px;
   font-size: 14px;
   line-height: 1.5;
+}
+.comment-reply-box .workbench-error {
+  margin-top: 8px;
+  padding: 8px 10px;
 }
 .comment-reply-actions {
   display: flex;
   gap: 10px;
-  margin-top: 10rpx;
+  margin-top: 12px;
 }
 .comment-reply-actions button {
   flex: 1 1 0;

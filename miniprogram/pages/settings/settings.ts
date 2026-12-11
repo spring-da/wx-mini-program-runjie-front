@@ -1,5 +1,14 @@
 import { adminApi, api, chooseUploads, message, preview } from '../../services/api'
-import { Content, Settings, defaultSettings, hasServiceArea, imageLinksNeedRefresh, validPhone } from '../../services/models'
+import {
+  Content,
+  Settings,
+  defaultSettings,
+  hasServiceArea,
+  imageLinksNeedRefresh,
+  legacyShopName,
+  normalizeShopName,
+  validPhone,
+} from '../../services/models'
 import { markUpdated } from '../../services/updates'
 import { guardUnsavedChanges } from '../../utils/unsaved'
 
@@ -51,7 +60,9 @@ Page({
     this.setData({ loading: true, ready: false, error: '' })
     try {
       const session = await adminApi<{ unlocked: boolean; notifyConfigured?: boolean }>('/admin/session')
-      const form = await api<Settings>('/settings')
+      const raw = await api<Settings>('/settings')
+      const upgradedName = raw.name?.trim() === legacyShopName
+      const form = upgradedName ? { ...raw, name: normalizeShopName(raw.name) } : raw
       this.initialHomeCaseId = form.homeCaseId || ''
       this.setData({
         form,
@@ -59,7 +70,7 @@ Page({
         notifyResult: '',
         serviceAreaReady: hasServiceArea(form.serviceArea),
         ready: true,
-        dirty: false,
+        dirty: upgradedName,
         errorField: '',
       })
     } catch (e) {

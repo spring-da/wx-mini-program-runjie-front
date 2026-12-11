@@ -1,6 +1,18 @@
-import { api, copyWechat, message, call, preview, chooseUploads, confirm, preparePhotoPreviews, savePublicImage } from '../../services/api'
 import {
-  InquiryLocation, Media, Order, Settings, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, presentInquiry, validPhone,
+  api,
+  clearTransientOverlay,
+  consumeTransientOverlayHide,
+  copyWechat,
+  message,
+  call,
+  preview,
+  chooseUploads,
+  confirm,
+  preparePhotoPreviews,
+  savePublicImage,
+} from '../../services/api'
+import {
+  InquiryLocation, Media, Order, Settings, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, normalizeShopName, presentInquiry, validPhone,
 } from '../../services/models'
 import { chooseInquiryLocation, openInquiryLocation, sameInquiryLocation } from '../../services/inquiry-location'
 import { markUpdated } from '../../services/updates'
@@ -38,6 +50,7 @@ Page({
     this.id = q.id || ''
   },
   onShow() {
+    clearTransientOverlay()
     return this.load()
   },
   async refreshOrder() {
@@ -50,10 +63,12 @@ Page({
     }
   },
   onHide() {
+    if (consumeTransientOverlayHide('order')) return
     if (this.data.wechatSheet) this.setData({ wechatSheet: false })
   },
   onUnload() {
     this.active = false
+    clearTransientOverlay('order')
   },
   load(): Promise<boolean> {
     if (this.pendingLoad) return this.pendingLoad
@@ -64,7 +79,9 @@ Page({
     this.setData({ loading: !this.data.order, error: '' })
     if (!this.pendingSettings) {
       this.pendingSettings = api<Settings>('/settings').then(
-        (settings) => { if (this.active) this.setData({ settings }) },
+        (settings) => {
+          if (this.active) this.setData({ settings: { ...settings, name: normalizeShopName(settings.name) } })
+        },
         () => { /* The public contact details can be refreshed independently. */ },
       ).finally(() => { this.pendingSettings = null })
     }
@@ -276,14 +293,14 @@ Page({
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.load()
     const fresh = this.data.settings.wechatQr
-    if (this.active && fresh) await preview([fresh])
+    if (this.active && fresh) await preview([fresh], 0, false, true, 'order')
   },
   async saveWechatQr() {
     const qr = this.data.settings.wechatQr
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.load()
     const fresh = this.data.settings.wechatQr
-    if (this.active && fresh) await savePublicImage(fresh)
+    if (this.active && fresh) await savePublicImage(fresh, 'order')
   },
   phone() {
     call(this.data.settings.phone)

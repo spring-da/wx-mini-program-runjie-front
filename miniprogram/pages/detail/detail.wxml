@@ -178,6 +178,7 @@
     wx:if="{{item && !draftPreview}}"
     visible="{{wechatSheet}}"
     title="加闰姐微信联系"
+    overlay-scope="detail"
     body-height="{{settings.wechatQr && settings.wechatQr.url ? 360 : 190}}"
     bind:close="closeWechat"
   >
@@ -218,15 +219,18 @@
     subtitle="{{item.description || (item.kind === 'case' ? '按原沙发尺寸手工打版缝制，可拆洗更换' : (item.material || '线下选定布料搭配，欢迎先看实拍案例'))}}"
     tags="{{posterTags}}"
     cover-url="{{(item.images[0] && (item.images[0].localPath || item.images[0].thumbnailUrl || item.images[0].url)) || (item.beforeImages[0] && (item.beforeImages[0].localPath || item.beforeImages[0].thumbnailUrl || item.beforeImages[0].url)) || ''}}"
+    cover-download-url="{{(item.images[0] && (item.images[0].localPath || item.images[0].previewUrl || item.images[0].url)) || (item.beforeImages[0] && (item.beforeImages[0].localPath || item.beforeImages[0].previewUrl || item.beforeImages[0].url)) || ''}}"
     before-url="{{item.kind === 'case' && item.beforeImages[0] ? (item.beforeImages[0].localPath || item.beforeImages[0].thumbnailUrl || item.beforeImages[0].url) : ''}}"
+    before-download-url="{{item.kind === 'case' && item.beforeImages[0] ? (item.beforeImages[0].localPath || item.beforeImages[0].previewUrl || item.beforeImages[0].url) : ''}}"
     images="{{posterImages}}"
+    download-urls="{{posterDownloadUrls}}"
     entrance-path="{{'/pages/detail/detail?id=' + item.id}}"
     shop-name="{{settings.name}}"
     tagline="{{settings.tagline}}"
     phone="{{settings.phone}}"
     wechat-id="{{settings.wechatId}}"
     service-area="{{settings.serviceArea}}"
-    wechat-qr-url="{{(settings.wechatQr && settings.wechatQr.url) || ''}}"
+    wechat-qr-url="{{(settings.wechatQr && (settings.wechatQr.localPath || settings.wechatQr.previewUrl || settings.wechatQr.url)) || ''}}"
     bind:close="closePoster"
   />
 </view>

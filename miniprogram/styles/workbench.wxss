@@ -34,11 +34,18 @@ page {
   gap: 10px;
   min-width: 0;
 }
+.manage-row > .manage-heading,
+.manage-row > .label {
+  margin-bottom: 0;
+}
+.manage-field > .manage-row {
+  margin-bottom: 8px;
+}
 .manage-field + .manage-field {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .manage-field .label {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 14px;
 }
 .manage-field .input,
@@ -57,8 +64,18 @@ page {
   padding: 10px 12px;
   font-size: 15px;
 }
+.manage-field .textarea-box > .textarea {
+  height: 76px;
+  min-height: 76px;
+  padding: 0;
+  font-size: 15px;
+}
 .manage-field .help {
+  margin-top: 6px;
   font-size: 13px;
+}
+.manage-block > .manage-error {
+  margin-top: 10px;
 }
 .manage-section-actions,
 .manage-footer-actions {

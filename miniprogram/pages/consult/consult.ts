@@ -1,5 +1,18 @@
-import { api, chooseUploads, confirm, copyWechat, notify, message, preview, call, preparePhotoPreviews, savePublicImage } from '../../services/api'
-import { InquiryLocation, Media, Settings, Order, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, validPhone } from '../../services/models'
+import {
+  api,
+  chooseUploads,
+  clearTransientOverlay,
+  confirm,
+  consumeTransientOverlayHide,
+  copyWechat,
+  notify,
+  message,
+  preview,
+  call,
+  preparePhotoPreviews,
+  savePublicImage,
+} from '../../services/api'
+import { InquiryLocation, Media, Settings, Order, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, normalizeShopName, validPhone } from '../../services/models'
 import { chooseInquiryLocation } from '../../services/inquiry-location'
 import { screenLayout } from '../../utils/layout'
 import { dataVersion, markUpdated } from '../../services/updates'
@@ -115,6 +128,7 @@ Page({
     this.setData({ preferenceSummary: preferencesSummary(this.data.form) })
   },
   onShow() {
+    clearTransientOverlay()
     this.visible = true
     armTabBackGuard(this, '/pages/consult/consult')
     this.updateLayout()
@@ -169,7 +183,8 @@ Page({
     const sequence = ++this.settingsSequence
     const promise = (async () => {
       try {
-        const settings = await api<Settings>('/settings')
+        const raw = await api<Settings>('/settings')
+        const settings = { ...raw, name: normalizeShopName(raw.name) }
         if (sequence !== this.settingsSequence) return
         const customNotice = settings.bookingNotice?.trim()
         this.setData({
@@ -199,6 +214,11 @@ Page({
   onHide() {
     this.visible = false
     disarmTabBackGuard(this)
+    this.saveDraft()
+    if (consumeTransientOverlayHide('consult')) {
+      this.setData({ focusedField: '' })
+      return
+    }
     this.setData({
       preferencesOpen: false,
       privacySheet: false,
@@ -207,11 +227,11 @@ Page({
       locationDetailsOpen: false,
       focusedField: '',
     })
-    this.saveDraft()
   },
   onUnload() {
     this.active = false
     this.visible = false
+    clearTransientOverlay('consult')
     cleanupTabBackGuard(this)
     this.settingsSequence++
     this.pendingSettings = null
@@ -448,7 +468,13 @@ Page({
     }
   },
   photo(e: WechatMiniprogram.BaseEvent) {
-    preview(this.data.images, Number(e.currentTarget.dataset.index))
+    preview(
+      this.data.images,
+      Number(e.currentTarget.dataset.index),
+      false,
+      true,
+      this.data.photosOpen ? 'consult' : '',
+    )
   },
   async submit() {
     if (this.data.submitting || this.data.uploading || this.data.choosingLocation) return

@@ -1,4 +1,14 @@
-import { api, copyWechat, message, call, notify, preview, savePublicImage } from '../../services/api'
+import {
+  api,
+  clearTransientOverlay,
+  consumeTransientOverlayHide,
+  copyWechat,
+  message,
+  call,
+  notify,
+  preview,
+  savePublicImage,
+} from '../../services/api'
 import { dataVersion, markUpdated } from '../../services/updates'
 import { enablePublicSharing, shopShare } from '../../services/sharing'
 import { CarouselItem, Content, Media, Settings, defaultSettings, imageLinksNeedRefresh, publicSettings } from '../../services/models'
@@ -28,6 +38,10 @@ const inspiration: HeroSlide[] = [
 function cover(item?: Content) {
   return item?.images?.[0]?.thumbnailUrl || item?.images?.[0]?.url || ''
 }
+function orderedPosterSlides(slides: HeroSlide[], heroIndex: number): HeroSlide[] {
+  const active = slides[heroIndex]
+  return active ? [active, ...slides.filter((_, idx) => idx !== heroIndex)] : slides
+}
 Page({
   data: {
     settings: defaultSettings,
@@ -43,6 +57,7 @@ Page({
     taglineFontSize: 0,
     heroIndex: 0,
     caseCover: '',
+    caseCoverDownload: '',
     fabricCover: '',
     heroSlides: inspiration,
     failedHero: {} as Record<string, boolean>,
@@ -51,6 +66,7 @@ Page({
     posterOpen: false,
     posterTags: ['量体打版', '全拆可洗', '线下选布'],
     posterImages: [] as string[],
+    posterDownloadUrls: [] as string[],
     backGuard: false,
   },
   loadedVersion: '',
@@ -80,6 +96,7 @@ Page({
     }
   },
   onShow() {
+    clearTransientOverlay()
     this.visible = true
     armTabBackGuard(this, HOME_TAB, this.data.sheetVisible || this.data.posterOpen)
     if (
@@ -105,6 +122,7 @@ Page({
   },
   onUnload() {
     this.visible = false
+    clearTransientOverlay('index')
     cleanupTabBackGuard(this)
     this.loadSequence++
     this.pendingLoad = null
@@ -120,6 +138,7 @@ Page({
   onHide() {
     this.visible = false
     disarmTabBackGuard(this)
+    if (consumeTransientOverlayHide('index')) return
     this.closeSheet()
     this.closePoster()
   },
@@ -171,7 +190,7 @@ Page({
   coverError(e: WechatMiniprogram.BaseEvent) {
     const { src } = e.currentTarget.dataset
     if (this.data.caseCover !== src) return
-    this.setData({ caseCover: '' })
+    this.setData({ caseCover: '', caseCoverDownload: '' })
     if (!this.data.error && imageLinksNeedRefresh([src], 0)) this.load()
   },
   fabricCoverError(e: WechatMiniprogram.BaseEvent) {
@@ -200,6 +219,7 @@ Page({
         const featured = cases.filter((item) => cover(item)).map((item): HeroSlide => ({
           id: item.id,
           caseId: item.id,
+          photo: item.images?.[0],
           src: cover(item),
           alt: item.title,
         }))
@@ -220,6 +240,27 @@ Page({
         const activeId = this.data.heroSlides[this.data.heroIndex]?.id
         const measureTagline =
           settings.tagline !== this.data.settings.tagline || !this.data.taglineFontSize
+        const autoCase =
+          casesResult.status === 'fulfilled'
+            ? cases.find((item) => cover(item) && cover(item) !== heroSlides[0]?.src) ||
+              cases[1] ||
+              cases[0]
+            : undefined
+        const configuredHomeCover = settings.homeCaseCover
+        const caseCover =
+          configuredHomeCover?.thumbnailUrl ||
+          configuredHomeCover?.url ||
+          (casesResult.status === 'fulfilled' ? cover(autoCase) : this.data.caseCover)
+        const caseCoverDownload =
+          configuredHomeCover?.localPath ||
+          configuredHomeCover?.previewUrl ||
+          configuredHomeCover?.url ||
+          (casesResult.status === 'fulfilled'
+            ? autoCase?.images?.[0]?.localPath ||
+              autoCase?.images?.[0]?.previewUrl ||
+              autoCase?.images?.[0]?.url ||
+              cover(autoCase)
+            : this.data.caseCoverDownload)
         this.setData(
           {
             settings,
@@ -228,16 +269,8 @@ Page({
             heroSlides,
             heroIndex: Math.max(0, heroSlides.findIndex((slide) => slide.id === activeId)),
             failedHero: (custom.length ? carouselResult : casesResult).status === 'fulfilled' ? {} : this.data.failedHero,
-            caseCover: (() => {
-              const configured = settings.homeCaseCover?.thumbnailUrl || settings.homeCaseCover?.url || ''
-              if (configured) return configured
-              if (casesResult.status !== 'fulfilled') return this.data.caseCover
-              const autoCase =
-                cases.find((item) => cover(item) && cover(item) !== heroSlides[0]?.src) ||
-                cases[1] ||
-                cases[0]
-              return cover(autoCase)
-            })(),
+            caseCover,
+            caseCoverDownload,
             fabricCover: fabricResult.status === 'fulfilled'
               ? cover(fabricResult.value.find((item) => !item.id.startsWith('c_debug_')))
               : this.data.fabricCover,
@@ -286,14 +319,14 @@ Page({
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.load()
     const fresh = this.data.settings.wechatQr
-    if (this.visible && fresh) await preview([fresh])
+    if (this.visible && fresh) await preview([fresh], 0, false, true, 'index')
   },
   async saveWechatQr() {
     const qr = this.data.settings.wechatQr
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.load()
     const fresh = this.data.settings.wechatQr
-    if (this.visible && fresh) await savePublicImage(fresh)
+    if (this.visible && fresh) await savePublicImage(fresh, 'index')
   },
   service() {
     this.setData({ sheet: 'service', sheetVisible: true })
@@ -312,15 +345,45 @@ Page({
     syncOverlayBackGuard(this, HOME_TAB, this.data.posterOpen)
   },
   posterSlides(): string[] {
-    const slides = this.data.heroSlides || []
-    const active = slides[this.data.heroIndex]
-    const ordered = active ? [active, ...slides.filter((_, idx) => idx !== this.data.heroIndex)] : slides
-    const urls = ordered.map((slide) => slide.photo?.thumbnailUrl || slide.photo?.url || slide.src).filter(Boolean)
+    const urls = orderedPosterSlides(this.data.heroSlides || [], this.data.heroIndex)
+      .map((slide) => slide.photo?.thumbnailUrl || slide.photo?.url || slide.src)
+      .filter(Boolean)
     return urls.length ? urls : this.data.caseCover ? [this.data.caseCover] : []
   },
+  posterDownloadSlides(): string[] {
+    const slides = orderedPosterSlides(this.data.heroSlides || [], this.data.heroIndex).filter((slide) =>
+      Boolean(slide.photo?.thumbnailUrl || slide.photo?.url || slide.src),
+    )
+    const urls = slides.map(
+      (slide) => slide.photo?.localPath || slide.photo?.previewUrl || slide.photo?.url || slide.src,
+    )
+    if (urls.length) return urls
+    const fallback = this.data.caseCoverDownload || this.data.caseCover
+    return fallback ? [fallback] : []
+  },
   openPoster() {
-    this.setData({ sheetVisible: false, posterOpen: true, posterImages: this.posterSlides() })
+    this.setData({
+      sheetVisible: false,
+      posterOpen: true,
+      posterImages: this.posterSlides(),
+      posterDownloadUrls: this.posterDownloadSlides(),
+    })
     syncOverlayBackGuard(this, HOME_TAB, true)
+    const urls = [
+      ...this.data.heroSlides.map((slide) => slide.photo?.previewUrl || slide.photo?.url || slide.src),
+      this.data.caseCoverDownload || this.data.caseCover,
+      this.data.settings.wechatQr?.previewUrl || this.data.settings.wechatQr?.url || '',
+    ]
+    if (imageLinksNeedRefresh(urls)) {
+      void this.load().then(() => {
+        if (this.visible && this.data.posterOpen) {
+          this.setData({
+            posterImages: this.posterSlides(),
+            posterDownloadUrls: this.posterDownloadSlides(),
+          })
+        }
+      })
+    }
   },
   closePoster() {
     this.setData({ posterOpen: false })

@@ -44,7 +44,7 @@
       <button size="mini" class="outline" bindtap="consult">留个需求</button>
     </view>
   </view>
-  <view class="page-overlays"><bottom-sheet visible="{{serviceSheet}}" title="服务范围与联系"
+  <view class="page-overlays"><bottom-sheet visible="{{serviceSheet}}" title="服务范围与联系" overlay-scope="mine"
     body-height="{{(settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 500 : 340}}" bind:close="closeService">
     <template is="service-sheet-body" data="{{settings, showPoster: false}}" />
   </bottom-sheet></view>

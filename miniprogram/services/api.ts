@@ -14,6 +14,49 @@ interface AdminGrant {
 let loginPromise: Promise<Session> | null = null
 let adminGrant: (AdminGrant & { context: string }) | null = null
 let preparingPhoto = false
+let transientOverlayScope = ''
+let transientOverlayUntil = 0
+
+export function markTransientOverlay(scope: string, windowMs = 15000) {
+  if (!scope) return
+  transientOverlayScope = scope
+  transientOverlayUntil = Date.now() + windowMs
+}
+
+export function clearTransientOverlay(scope?: string) {
+  if (!scope || transientOverlayScope === scope) {
+    transientOverlayScope = ''
+    transientOverlayUntil = 0
+  }
+}
+
+export function isTransientOverlayActive(scope?: string): boolean {
+  if (!transientOverlayScope || transientOverlayUntil <= 0 || Date.now() > transientOverlayUntil) {
+    transientOverlayScope = ''
+    transientOverlayUntil = 0
+    return false
+  }
+  return scope ? transientOverlayScope === scope : true
+}
+
+export function consumeTransientOverlayHide(scope: string): boolean {
+  return isTransientOverlayActive(scope)
+}
+
+export function openImagePreview(
+  options: WechatMiniprogram.PreviewImageOption,
+  overlayScope = '',
+) {
+  if (overlayScope) markTransientOverlay(overlayScope)
+  const onFail = options.fail
+  wx.previewImage({
+    ...options,
+    fail: (err) => {
+      if (overlayScope) clearTransientOverlay(overlayScope)
+      onFail?.(err)
+    },
+  })
+}
 
 function responseError(status: number, data: unknown, fallback: string) {
   const detail = data && typeof data === 'object' && 'error' in data ? data.error : ''
@@ -346,7 +389,7 @@ export async function preparePhotoPreviews(images: Media[], admin = false): Prom
   return previews
 }
 
-export async function preview(images: Media[], index = 0, admin = false, showMenu = true) {
+export async function preview(images: Media[], index = 0, admin = false, showMenu = true, overlayScope = '') {
   const safeIndex = index >= 0 && index < images.length ? index : 0
   const image = images[safeIndex] || images[0]
   if (preparingPhoto || (!image?.localPath && !image?.url)) return
@@ -389,12 +432,15 @@ export async function preview(images: Media[], index = 0, admin = false, showMen
         urls.push(item.previewUrl || item.url)
       }
     }
-    wx.previewImage({
-      urls: urls.length ? urls : [file],
-      current: file,
-      showmenu: showMenu,
-      fail: () => wx.showToast({ title: '暂时无法打开大图', icon: 'none' }),
-    })
+    openImagePreview(
+      {
+        urls: urls.length ? urls : [file],
+        current: file,
+        showmenu: showMenu,
+        fail: () => wx.showToast({ title: '暂时无法打开大图', icon: 'none' }),
+      },
+      overlayScope,
+    )
   } catch (e) {
     notify(e)
   } finally {
@@ -418,7 +464,11 @@ export async function downloadToTempFile(url: string): Promise<string> {
   return /^https?:\/\//i.test(url) ? downloadPhoto(url) : url
 }
 
-export async function saveTempImageToAlbum(filePath: string, fallbackPreview = true): Promise<boolean> {
+export async function saveTempImageToAlbum(
+  filePath: string,
+  fallbackPreview = true,
+  overlayScope = '',
+): Promise<boolean> {
   if (!filePath) return false
   try {
     await requirePrivacy()
@@ -432,7 +482,7 @@ export async function saveTempImageToAlbum(filePath: string, fallbackPreview = t
     fallbackPreview
       ? () => {
           wx.showToast({ title: '可长按图片直接保存或发送朋友', icon: 'none' })
-          wx.previewImage({ urls: [filePath], current: filePath, showmenu: true })
+          openImagePreview({ urls: [filePath], current: filePath, showmenu: true }, overlayScope)
         }
       : undefined,
   )
@@ -458,7 +508,7 @@ function saveAlbumPath(filePath: string, successTitle: string, onFallback?: () =
   })
 }
 
-export async function savePublicImage(image?: Media | null) {
+export async function savePublicImage(image?: Media | null, overlayScope = '') {
   if (!image?.localPath && !image?.url) return
   try {
     await requirePrivacy()
@@ -478,7 +528,7 @@ export async function savePublicImage(image?: Media | null) {
   wx.hideLoading()
   await saveAlbumPath(savedPath, '二维码已保存到相册', () => {
     wx.showToast({ title: '可长按大图直接识别或保存', icon: 'none' })
-    void preview([image], 0, false, true)
+    void preview([image], 0, false, true, overlayScope)
   })
 }
 export function call(phone: string) {

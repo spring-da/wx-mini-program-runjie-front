@@ -7,13 +7,32 @@
   font-size: 14px;
 }
 .shop-states {
-  row-gap: 6px;
+  gap: 10px;
+  margin-top: 2px;
+}
+.shop-states button.chip {
+  background: #f8f3eb;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.shop-states button.chip.active {
+  background: #e9eee4;
+  border-color: #9fb090;
+  color: #365239;
+  font-weight: 600;
 }
 .manage-field .manage-error {
   margin-top: 6px;
 }
-.manage-field .shop-introduction {
-  height: 168px;
+.manage-field .textarea-box > .home-subtitle-input {
+  height: 58px;
+  min-height: 58px;
+}
+.manage-field .textarea-box > .shop-introduction {
+  height: 148px;
+  min-height: 148px;
 }
 .shop-qr-row {
   display: flex;
@@ -31,6 +50,9 @@ button.shop-qr-remove {
   color: #8a422c;
   padding: 0;
   min-width: 0 !important;
+}
+.notify-card > .manage-row {
+  margin-bottom: 8px;
 }
 .notify-card-actions {
   margin-top: 10px;

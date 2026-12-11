@@ -425,11 +425,21 @@ page {
   color: var(--muted);
   line-height: 1.5;
 }
+.preference-field {
+  margin-bottom: 0;
+}
+.preference-field + .preference-field {
+  margin-top: 16px;
+}
+.preference-field > .label {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
 .sofa-type-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 0;
 }
 .sofa-type-chips button.sofa-type-chip {
   width: auto !important;
@@ -452,7 +462,7 @@ page {
   font-weight: 600;
 }
 .textarea-counter {
-  margin-top: 4px;
+  margin-top: 6px;
   text-align: right;
   font-size: 11px;
   color: var(--muted);

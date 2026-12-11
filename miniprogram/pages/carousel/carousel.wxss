@@ -71,6 +71,9 @@ button.slide-summary {
   padding: 12px 12px 14px;
   border-top: 1px solid var(--line);
 }
+.slide-crop > .manage-row {
+  margin-bottom: 6px;
+}
 .slide-crop-title {
   font-size: 14px;
   font-weight: 500;
@@ -112,7 +115,7 @@ button.slide-preview-short {
   margin-top: 6px;
 }
 .slide-source {
-  margin: 8px 0 6px;
+  margin: 12px 0 10px;
 }
 .slide-case-picker {
   min-width: 0;

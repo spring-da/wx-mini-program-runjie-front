@@ -67,8 +67,25 @@
   white-space: normal;
   line-height: 1.5;
 }
+.supplement-field .label {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.supplement-field .input {
+  font-size: 15px;
+}
+.supplement-photo-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.supplement-photo-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
 .textarea-counter {
-  margin-top: -6px;
+  margin-top: 6px;
   text-align: right;
   font-size: 11px;
   color: var(--muted);

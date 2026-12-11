@@ -45,7 +45,7 @@
       <swiper
         class="hero-swiper"
         current="{{heroIndex}}"
-        autoplay="{{heroSlides.length > 1 && !sheetVisible}}"
+        autoplay="{{heroSlides.length > 1 && !sheetVisible && !posterOpen}}"
         interval="{{4500}}"
         duration="{{260}}"
         circular="{{heroSlides.length > 1}}"
@@ -185,6 +185,7 @@
 <bottom-sheet
   visible="{{sheetVisible}}"
   title="{{sheet === 'service' ? '服务范围与联系' : sheet === 'share' ? '分享店铺给朋友' : '关于闰姐'}}"
+  overlay-scope="index"
   body-height="{{sheet === 'service' ? ((settings.wechatQr && settings.wechatQr.url) || settings.wechatId ? 510 : 340) : sheet === 'share' ? 220 : 290}}"
   bind:close="closeSheet"
 >
@@ -211,14 +212,16 @@
   subtitle="{{settings.introduction || settings.tagline || '量体打版，全拆可洗，让旧沙发焕然一新'}}"
   tags="{{posterTags}}"
   cover-url="{{(heroSlides[heroIndex] && heroSlides[heroIndex].src) || caseCover || ''}}"
+  cover-download-url="{{(heroSlides[heroIndex] && ((heroSlides[heroIndex].photo && (heroSlides[heroIndex].photo.localPath || heroSlides[heroIndex].photo.previewUrl || heroSlides[heroIndex].photo.url)) || heroSlides[heroIndex].src)) || caseCoverDownload || caseCover || ''}}"
   images="{{posterImages}}"
+  download-urls="{{posterDownloadUrls}}"
   entrance-path="/pages/index/index"
   shop-name="{{settings.name}}"
   tagline="{{settings.tagline}}"
   phone="{{settings.phone}}"
   wechat-id="{{settings.wechatId}}"
   service-area="{{settings.serviceArea}}"
-  wechat-qr-url="{{(settings.wechatQr && settings.wechatQr.url) || ''}}"
+  wechat-qr-url="{{(settings.wechatQr && (settings.wechatQr.localPath || settings.wechatQr.previewUrl || settings.wechatQr.url)) || ''}}"
   bind:close="closePoster"
 />
 <page-container

@@ -1,4 +1,15 @@
-import { api, copyWechat, message, call, notify, preview, savePublicImage, usesDevelopmentLogin } from '../../services/api'
+import {
+  api,
+  clearTransientOverlay,
+  consumeTransientOverlayHide,
+  copyWechat,
+  message,
+  call,
+  notify,
+  preview,
+  savePublicImage,
+  usesDevelopmentLogin,
+} from '../../services/api'
 import { User, Order, Settings, defaultSettings, imageLinksNeedRefresh, presentInquiry, publicSettings } from '../../services/models'
 import { screenLayout } from '../../utils/layout'
 import { dataVersion, markUpdated } from '../../services/updates'
@@ -49,6 +60,7 @@ Page({
   adminTaps: 0,
   adminTapStartedAt: 0,
   onShow() {
+    clearTransientOverlay()
     armTabBackGuard(this, '/pages/mine/mine')
     this.updateLayout()
     const orders = showNewReplies(this.data.orders, this.data.user?.id)
@@ -72,6 +84,7 @@ Page({
     if (this.active) this.setData({ refreshing: false })
   },
   onUnload() {
+    clearTransientOverlay('mine')
     cleanupTabBackGuard(this)
     this.active = false
     this.loadSequence++
@@ -79,8 +92,9 @@ Page({
   },
   onHide() {
     disarmTabBackGuard(this)
-    this.closeService()
     this.adminTaps = 0
+    if (consumeTransientOverlayHide('mine')) return
+    this.closeService()
   },
   updateLayout(windowHeight?: number) {
     const layout = screenLayout(windowHeight)
@@ -249,14 +263,14 @@ Page({
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.loadProfile()
     const fresh = this.data.settings.wechatQr
-    if (this.active && fresh) await preview([fresh])
+    if (this.active && fresh) await preview([fresh], 0, false, true, 'mine')
   },
   async saveWechatQr() {
     const qr = this.data.settings.wechatQr
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.loadProfile()
     const fresh = this.data.settings.wechatQr
-    if (this.active && fresh) await savePublicImage(fresh)
+    if (this.active && fresh) await savePublicImage(fresh, 'mine')
   },
   copy() {
     if (this.data.user) wx.setClipboardData({ data: this.data.user.id, fail: notify })

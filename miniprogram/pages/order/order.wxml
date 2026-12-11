@@ -49,17 +49,25 @@
         </view>
         <view wx:if="{{editing}}" id="supplement-inquiry" class="card section stack">
           <view class="subtitle">补充这条需求</view>
-          <view class="label">联系电话</view>
-          <input class="input" type="text" value="{{editPhone}}" bindinput="editPhoneInput"
-            maxlength="24" cursor-spacing="20" disabled="{{saving}}" aria-label="联系电话" />
-          <view class="label">所在村镇</view>
-          <input class="input" type="text" value="{{editVillage}}" bindinput="editVillageInput"
-            maxlength="100" cursor-spacing="20" disabled="{{saving}}" placeholder="可手填或在下方选位置" aria-label="所在村镇" />
-          <view class="label">需求说明</view>
-          <textarea class="textarea" value="{{editNeeds}}" bindinput="editNeedsInput"
-            maxlength="1000" disabled="{{saving}}" placeholder="补充颜色、尺寸、做法或想沟通的问题…"
-            placeholder-class="field-placeholder" aria-label="需求说明" />
-          <view class="textarea-counter">{{editNeeds.length}} / 1000</view>
+          <view class="supplement-field">
+            <view class="label">联系电话</view>
+            <input class="input" type="text" value="{{editPhone}}" bindinput="editPhoneInput"
+              maxlength="24" cursor-spacing="20" disabled="{{saving}}" aria-label="联系电话" />
+          </view>
+          <view class="supplement-field">
+            <view class="label">所在村镇</view>
+            <input class="input" type="text" value="{{editVillage}}" bindinput="editVillageInput"
+              maxlength="100" cursor-spacing="20" disabled="{{saving}}" placeholder="可手填或在下方选位置" aria-label="所在村镇" />
+          </view>
+          <view class="supplement-field">
+            <view class="label">需求说明</view>
+            <view class="textarea-box">
+              <textarea class="textarea" value="{{editNeeds}}" bindinput="editNeedsInput"
+                maxlength="1000" disabled="{{saving}}" placeholder="补充颜色、尺寸、做法或想沟通的问题…"
+                placeholder-class="field-placeholder" aria-label="需求说明" />
+            </view>
+            <view class="textarea-counter">{{editNeeds.length}} / 1000</view>
+          </view>
           <view class="inquiry-map">
             <view class="inquiry-map-copy">
               <view>{{editLocation ? editLocation.name || '已选位置' : '地图位置 · 选填'}}</view>
@@ -73,8 +81,10 @@
               <button wx:if="{{editLocation}}" size="mini" class="link" bindtap="clearLocation" disabled="{{saving || choosingLocation}}">移除</button>
             </view>
           </view>
-          <view class="small muted">沙发照片 {{order.photoCount + newPhotos.length}} / {{photoLimit}}</view>
-          <view class="small muted">先拍一张沙发全景，再拍侧面和转角。也可补拍扶手或坐垫。</view>
+          <view class="supplement-photo-head">
+            <view class="supplement-photo-title">沙发照片 {{order.photoCount + newPhotos.length}} / {{photoLimit}}</view>
+            <view class="small muted">先拍一张沙发全景，再拍侧面和转角。也可补拍扶手或坐垫。</view>
+          </view>
           <view wx:if="{{newPhotos.length}}" class="photo-grid">
             <view wx:for="{{newPhotos}}" wx:key="id" class="photo-item">
               <image class="photo" src="{{item.localPath || item.thumbnailUrl || item.url}}" mode="aspectFill"
@@ -107,6 +117,7 @@
     wx:if="{{order && !editing}}"
     visible="{{wechatSheet}}"
     title="加闰姐微信联系"
+    overlay-scope="order"
     body-height="{{settings.wechatQr && settings.wechatQr.url ? 360 : 190}}"
     bind:close="closeWechat"
   >

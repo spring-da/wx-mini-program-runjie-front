@@ -1,6 +1,13 @@
 import { config } from '../../config'
-import { downloadToTempFile, notify, saveTempImageToAlbum } from '../../services/api'
-import { hasServiceArea } from '../../services/models'
+import {
+  clearTransientOverlay,
+  downloadToTempFile,
+  markTransientOverlay,
+  notify,
+  openImagePreview,
+  saveTempImageToAlbum,
+} from '../../services/api'
+import { hasServiceArea, normalizeShopName } from '../../services/models'
 
 const logicalWidth = 375
 const singleLogicalHeight = 544
@@ -9,8 +16,14 @@ const fallbackCoverAsset = '/assets/hero-cream-v1.jpg'
 
 type PosterLayoutStyle = 'single' | 'collage'
 
+type PosterPhotoChoice = {
+  displayUrl: string
+  downloadUrl: string
+}
+
 type StripCandidate = {
   url: string
+  fallbackUrl: string
   isBefore: boolean
 }
 
@@ -236,15 +249,26 @@ function loadCanvasImage(
 
 async function resolveCanvasImage(
   canvas: WechatMiniprogram.Canvas,
-  url: string,
+  primaryUrl: string,
+  fallbackUrl = '',
 ): Promise<WechatMiniprogram.Image | null> {
-  if (!url) return null
-  try {
-    const local = await downloadToTempFile(url)
-    return await loadCanvasImage(canvas, local)
-  } catch {
-    return null
+  const candidates = primaryUrl
+    ? fallbackUrl && fallbackUrl !== primaryUrl
+      ? [primaryUrl, fallbackUrl]
+      : [primaryUrl]
+    : fallbackUrl
+      ? [fallbackUrl]
+      : []
+  for (const url of candidates) {
+    try {
+      const local = await downloadToTempFile(url)
+      const img = await loadCanvasImage(canvas, local)
+      if (img) return img
+    } catch {
+      /* Try fallback URL if provided. */
+    }
   }
+  return null
 }
 
 Component({
@@ -257,8 +281,11 @@ Component({
     subtitle: { type: String, value: '' },
     tags: { type: Array, value: [] },
     coverUrl: { type: String, value: '' },
+    coverDownloadUrl: { type: String, value: '' },
     beforeUrl: { type: String, value: '' },
+    beforeDownloadUrl: { type: String, value: '' },
     images: { type: Array, value: [] },
+    downloadUrls: { type: Array, value: [] },
     entrancePath: { type: String, value: '' },
     shopName: { type: String, value: '闰姐的沙发衣橱' },
     tagline: { type: String, value: '' },
@@ -293,6 +320,16 @@ Component({
         void this.generate(false)
       }, 45)
     },
+    'coverDownloadUrl, beforeDownloadUrl, downloadUrls, wechatQrUrl'() {
+      if (!this.data.visible) return
+      const s = state(this)
+      if (s.timer) clearTimeout(s.timer)
+      this.syncControlsFromProps()
+      s.timer = setTimeout(() => {
+        s.timer = null
+        void this.generate(false)
+      }, 45)
+    },
   },
   lifetimes: {
     detached() {
@@ -313,35 +350,55 @@ Component({
     retry() {
       void this.generate(true)
     },
+    posterOverlayScope(): string {
+      return this.data.mode === 'shop' && !this.resolvedEntrancePath().startsWith('/pages/detail/')
+        ? 'index'
+        : 'detail'
+    },
     previewPoster() {
       if (!this.data.posterPath) return
-      wx.previewImage({
-        urls: [this.data.posterPath],
-        current: this.data.posterPath,
-        showmenu: true,
-      })
+      openImagePreview(
+        {
+          urls: [this.data.posterPath],
+          current: this.data.posterPath,
+          showmenu: true,
+        },
+        this.posterOverlayScope(),
+      )
     },
     async savePoster() {
       if (!this.data.posterPath || this.data.generating) return
-      await saveTempImageToAlbum(this.data.posterPath, true)
+      await saveTempImageToAlbum(this.data.posterPath, true, this.posterOverlayScope())
     },
-    normalizedChoices(): string[] {
+    normalizedChoiceEntries(): PosterPhotoChoice[] {
       const rawImages = Array.isArray(this.data.images) ? this.data.images : []
-      const afterUrls: string[] = []
-      const seen = new Set<string>()
-      for (const item of rawImages) {
-        const url = typeof item === 'string' ? item.trim() : ''
-        if (url && !seen.has(url)) {
-          seen.add(url)
-          afterUrls.push(url)
-        }
+      const rawDownloads = Array.isArray(this.data.downloadUrls) ? this.data.downloadUrls : []
+      const entries: PosterPhotoChoice[] = []
+      const indexByDisplay = new Map<string, number>()
+      for (let i = 0; i < rawImages.length; i++) {
+        const displayUrl = typeof rawImages[i] === 'string' ? rawImages[i].trim() : ''
+        if (!displayUrl || indexByDisplay.has(displayUrl)) continue
+        const dl = typeof rawDownloads[i] === 'string' ? rawDownloads[i].trim() : ''
+        indexByDisplay.set(displayUrl, entries.length)
+        entries.push({ displayUrl, downloadUrl: dl || displayUrl })
       }
       const cover = typeof this.data.coverUrl === 'string' ? this.data.coverUrl.trim() : ''
-      if (cover && !seen.has(cover)) {
-        seen.add(cover)
-        afterUrls.unshift(cover)
+      const coverDownload =
+        typeof this.data.coverDownloadUrl === 'string' ? this.data.coverDownloadUrl.trim() : ''
+      if (cover) {
+        const existingIndex = indexByDisplay.get(cover)
+        if (existingIndex === undefined) {
+          entries.unshift({ displayUrl: cover, downloadUrl: coverDownload || cover })
+        } else if (coverDownload && entries[existingIndex].downloadUrl === entries[existingIndex].displayUrl) {
+          entries[existingIndex].downloadUrl = coverDownload
+        }
+      } else if (!entries.length && coverDownload) {
+        entries.push({ displayUrl: coverDownload, downloadUrl: coverDownload })
       }
-      return afterUrls
+      return entries
+    },
+    normalizedChoices(): string[] {
+      return this.normalizedChoiceEntries().map((entry) => entry.displayUrl)
     },
     syncControlsFromProps() {
       const s = state(this)
@@ -358,8 +415,11 @@ Component({
         this.data.mode,
         this.data.caseId,
         this.data.coverUrl,
+        this.data.coverDownloadUrl,
         this.data.beforeUrl,
+        this.data.beforeDownloadUrl,
         this.data.images,
+        this.data.downloadUrls,
       ])
       const itemChanged = s.lastItemSignature !== itemSig
       if (itemChanged) {
@@ -422,26 +482,32 @@ Component({
     },
     async sharePoster() {
       if (!this.data.posterPath || this.data.generating) return
+      const scope = this.posterOverlayScope()
       const wxApi = wx as WxWithShareImageMenu
       if (typeof wxApi.showShareImageMenu === 'function' && this.data.qrKind !== 'wechat') {
+        markTransientOverlay(scope)
         await new Promise<void>((resolve) => {
           wxApi.showShareImageMenu!({
             path: this.data.posterPath,
             needShowEntrance: true,
             entrancePath: this.resolvedEntrancePath(),
-            success: () => resolve(),
+            success: () => {
+              clearTransientOverlay(scope)
+              resolve()
+            },
             fail: (err) => {
+              clearTransientOverlay(scope)
               if (/cancel/i.test(String(err?.errMsg || ''))) {
                 resolve()
                 return
               }
-              void saveTempImageToAlbum(this.data.posterPath, true).finally(resolve)
+              void saveTempImageToAlbum(this.data.posterPath, true, scope).finally(resolve)
             },
           })
         })
         return
       }
-      await saveTempImageToAlbum(this.data.posterPath, true)
+      await saveTempImageToAlbum(this.data.posterPath, true, scope)
     },
     posterSignature(): string {
       return JSON.stringify([
@@ -450,8 +516,11 @@ Component({
         this.data.title,
         this.data.subtitle,
         this.data.coverUrl,
+        this.data.coverDownloadUrl,
         this.data.beforeUrl,
+        this.data.beforeDownloadUrl,
         this.data.images,
+        this.data.downloadUrls,
         this.data.entrancePath,
         this.data.layoutStyle,
         this.data.selectedCoverIndex,
@@ -486,25 +555,32 @@ Component({
         if (!canvas) throw new Error('海报画布暂未就绪，请重试')
         if (s.disposed || seq !== s.genSeq) return
 
-        const allAfterUrls = this.normalizedChoices()
-        if (!allAfterUrls.length) allAfterUrls.push(fallbackCoverAsset)
-        const safeIndex = Math.max(0, Math.min(this.data.selectedCoverIndex, allAfterUrls.length - 1))
-        const mainUrl = allAfterUrls[safeIndex]
+        const entries = this.normalizedChoiceEntries()
+        if (!entries.length) {
+          entries.push({ displayUrl: fallbackCoverAsset, downloadUrl: fallbackCoverAsset })
+        }
+        const safeIndex = Math.max(0, Math.min(this.data.selectedCoverIndex, entries.length - 1))
+        const mainEntry = entries[safeIndex]
         const rawBefore = typeof this.data.beforeUrl === 'string' ? this.data.beforeUrl.trim() : ''
+        const rawBeforeDownload =
+          (typeof this.data.beforeDownloadUrl === 'string' ? this.data.beforeDownloadUrl.trim() : '') || rawBefore
         const beforeUrl =
-          this.data.mode === 'case' && rawBefore && rawBefore !== mainUrl ? rawBefore : ''
-        const otherAfterUrls = allAfterUrls
+          this.data.mode === 'case' && rawBefore && rawBefore !== mainEntry.displayUrl ? rawBefore : ''
+        const beforeDownload = beforeUrl ? rawBeforeDownload : ''
+        const otherAfterEntries = entries
           .filter((_, idx) => idx !== safeIndex)
-          .filter((url) => url !== beforeUrl)
-        const totalPhotos = allAfterUrls.length + (beforeUrl ? 1 : 0)
+          .filter((entry) => entry.displayUrl !== beforeUrl)
+        const totalPhotos = entries.length + (beforeUrl ? 1 : 0)
         const useCollage =
-          this.data.layoutStyle === 'collage' && (Boolean(beforeUrl) || otherAfterUrls.length > 0)
+          this.data.layoutStyle === 'collage' && (Boolean(beforeUrl) || otherAfterEntries.length > 0)
 
         const stripCandidates: StripCandidate[] = !useCollage
           ? []
           : beforeUrl
-            ? [{ url: beforeUrl, isBefore: true }]
-            : otherAfterUrls.slice(0, 2).map((url) => ({ url, isBefore: false }))
+            ? [{ url: beforeDownload, fallbackUrl: beforeUrl, isBefore: true }]
+            : otherAfterEntries
+                .slice(0, 2)
+                .map((entry) => ({ url: entry.downloadUrl, fallbackUrl: entry.displayUrl, isBefore: false }))
 
         const wxacodeUrl =
           config.apiBase +
@@ -512,8 +588,8 @@ Component({
           (this.data.caseId ? '?caseId=' + encodeURIComponent(this.data.caseId) : '')
 
         const [mainCandidate, stripResults, wxacodeImg] = await Promise.all([
-          resolveCanvasImage(canvas, mainUrl),
-          Promise.all(stripCandidates.map((entry) => resolveCanvasImage(canvas, entry.url))),
+          resolveCanvasImage(canvas, mainEntry.downloadUrl, mainEntry.displayUrl),
+          Promise.all(stripCandidates.map((entry) => resolveCanvasImage(canvas, entry.url, entry.fallbackUrl))),
           resolveCanvasImage(canvas, wxacodeUrl),
         ])
         if (s.disposed || seq !== s.genSeq) return
@@ -615,7 +691,7 @@ Component({
       ctx.textAlign = 'left'
       ctx.fillStyle = '#2B231D'
       ctx.font = '600 14px sans-serif'
-      const shopTitle = (this.data.shopName || '闰姐的沙发衣橱').slice(0, 14)
+      const shopTitle = normalizeShopName(this.data.shopName).slice(0, 14)
       ctx.fillText(shopTitle, padX + 34, cardY + 33.5)
 
       const badgeLabel =

@@ -1,5 +1,14 @@
-import { api, copyWechat, message, preview, call, savePublicImage } from '../../services/api'
-import { Content, Settings, defaultSettings, imageLinksNeedRefresh } from '../../services/models'
+import {
+  api,
+  clearTransientOverlay,
+  consumeTransientOverlayHide,
+  copyWechat,
+  message,
+  preview,
+  call,
+  savePublicImage,
+} from '../../services/api'
+import { Content, Settings, defaultSettings, imageLinksNeedRefresh, publicSettings } from '../../services/models'
 import { enablePublicSharing, shopShare } from '../../services/sharing'
 import { presentContentPhotos } from '../../services/content-photos'
 
@@ -21,6 +30,7 @@ Page({
     posterOpen: false,
     posterTags: [] as string[],
     posterImages: [] as string[],
+    posterDownloadUrls: [] as string[],
     standaloneEntry: false,
   },
   id: '',
@@ -51,6 +61,7 @@ Page({
     this.load()
   },
   onShow() {
+    clearTransientOverlay()
     const standaloneEntry = typeof getCurrentPages === 'function' && getCurrentPages().length === 1
     if (standaloneEntry !== this.data.standaloneEntry) this.setData({ standaloneEntry })
     const item = this.data.item
@@ -59,6 +70,7 @@ Page({
   },
   onUnload() {
     this.active = false
+    clearTransientOverlay('detail')
   },
   load() {
     if (this.data.draftPreview) return
@@ -87,9 +99,15 @@ Page({
           ? [item.category || '沙发套定制', item.style]
           : [item.fabricCode, item.available ? '可咨询' : '暂不可选']
         ).filter((tag): tag is string => Boolean(tag))
-        const posterImages = (item.images.length ? item.images : item.beforeImages)
-          .map((image) => image.localPath || image.thumbnailUrl || image.url)
-          .filter(Boolean)
+        const posterSourcePhotos = (item.images.length ? item.images : item.beforeImages).filter(
+          (image) => Boolean(image.localPath || image.thumbnailUrl || image.url || image.previewUrl),
+        )
+        const posterImages = posterSourcePhotos.map(
+          (image) => image.localPath || image.thumbnailUrl || image.url || image.previewUrl || '',
+        )
+        const posterDownloadUrls = posterSourcePhotos.map(
+          (image) => image.localPath || image.previewUrl || image.thumbnailUrl || image.url || '',
+        )
         this.setData({
           item,
           compareBefore,
@@ -97,9 +115,10 @@ Page({
           photoIndex,
           posterTags,
           posterImages,
+          posterDownloadUrls,
           failedImages: {},
         })
-        if (settings.status === 'fulfilled') this.setData({ settings: settings.value })
+        if (settings.status === 'fulfilled') this.setData({ settings: publicSettings(settings.value) })
         enablePublicSharing()
         wx.setNavigationBarTitle({ title: item.kind === 'case' ? '换新案例' : '布料详情' })
       } catch (e) {
@@ -199,22 +218,30 @@ Page({
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.load()
     const fresh = this.data.settings.wechatQr
-    if (this.active && fresh) preview([fresh])
+    if (this.active && fresh) await preview([fresh], 0, false, true, 'detail')
   },
   async saveWechatQr() {
     const qr = this.data.settings.wechatQr
     if (!qr) return
     if (imageLinksNeedRefresh([qr.url])) await this.load()
     const fresh = this.data.settings.wechatQr
-    if (this.active && fresh) await savePublicImage(fresh)
+    if (this.active && fresh) await savePublicImage(fresh, 'detail')
   },
   openPoster() {
-    if (!this.data.draftPreview && this.data.item) this.setData({ posterOpen: true, wechatSheet: false })
+    if (this.data.draftPreview || !this.data.item) return
+    this.setData({ posterOpen: true, wechatSheet: false })
+    const urls = [
+      ...this.data.item.images.map((x) => x.previewUrl || x.url),
+      ...this.data.item.beforeImages.map((x) => x.previewUrl || x.url),
+      this.data.settings.wechatQr?.previewUrl || this.data.settings.wechatQr?.url || '',
+    ]
+    if (imageLinksNeedRefresh(urls)) void this.load()
   },
   closePoster() {
     this.setData({ posterOpen: false })
   },
   onHide() {
+    if (consumeTransientOverlayHide('detail')) return
     if (this.data.posterOpen || this.data.wechatSheet) this.setData({ posterOpen: false, wechatSheet: false })
   },
   goHome() {
