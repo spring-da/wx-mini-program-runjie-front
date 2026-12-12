@@ -686,6 +686,24 @@ async function finish(promise, overrides = {}, failRoute = '') {
   assert.deepEqual(retryingInquiry.data.reference, nextReference)
   assert.equal(storage.has('rj_reference'), false)
 
+  const legacyInquiry = inquiryWithReference()
+  legacyInquiry.setData({ retryPending: true, 'form.phone': '1555555' })
+  const legacyRetry = legacyInquiry.submit()
+  await flush()
+  const legacyRequest = requests.at(-1)
+  assert.match(legacyRequest.url, /\/orders$/)
+  assert.equal(legacyRequest.data.phone, '1555555')
+  legacyRequest.answered = true
+  legacyRequest.success({ statusCode: 400, data: { error: '请输入有效的 11 位中国大陆手机号' } })
+  await legacyRetry
+  assert.equal(legacyInquiry.data.retryPending, false)
+  assert.equal(legacyInquiry.data.invalidField, 'phone')
+  legacyInquiry.input(workbenchEvent({ field: 'phone' }, { value: '0086 138-0013-8000' }))
+  await finish(legacyInquiry.submit(), { '/orders': order('corrected-inquiry') })
+  assert.equal(requests.at(-1).data.phone, '13800138000')
+  assert.equal(requests.at(-1).data.requestKey, legacyRequest.data.requestKey)
+  assert.equal(legacyInquiry.data.successId, 'corrected-inquiry')
+
   const invalidResponse = api('/settings')
   requests.at(-1).success({ statusCode: 502, data: null })
   await assert.rejects(invalidResponse, (error) => error.status === 502)

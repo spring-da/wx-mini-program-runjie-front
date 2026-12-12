@@ -12,6 +12,10 @@ import {
   handleBackGuardLeave,
 } from '../../services/tab-history'
 
+function catalogVersion(kind: string) {
+  return kind === 'case' ? dataVersion('content', 'caseLikes') : dataVersion('content')
+}
+
 function catalogShare(kind: string) {
   return kind === 'fabric'
     ? { title: '看看闰姐的布料样本', query: 'kind=fabric' }
@@ -60,7 +64,7 @@ Page({
     // The tab page stays alive behind details: preserve its list, filters and scroll.
     if (
       this.loadedKind !== this.data.kind ||
-      this.loadedVersion !== dataVersion('content') ||
+      this.loadedVersion !== catalogVersion(this.data.kind) ||
       this.data.error ||
       this.data.items.some((item) => {
         const image = item.images?.[0]
@@ -103,10 +107,10 @@ Page({
   },
   loadGroup(offset: number, limit = batchSize): Promise<void> {
     const { kind, query, category, style, groupStart } = this.data
-    const key = JSON.stringify([kind, query, category, style, offset, limit])
+    const version = catalogVersion(kind)
+    const key = JSON.stringify([kind, query, category, style, offset, limit, version])
     if (this.pendingLoad?.key === key) return this.pendingLoad.promise
     const sequence = ++this.loadSequence
-    const version = dataVersion('content')
     const switchingGroup = offset !== groupStart
     const fromSearch = this.data.refreshingSearch
     this.setData({ loading: !this.data.items.length, loadingMore: switchingGroup, error: '', moreError: '' })

@@ -152,7 +152,7 @@
               />
             </view>
             <view id="consult-phone" class="contact-field {{invalidField === 'phone' ? 'is-invalid' : ''}}">
-              <label class="contact-label" for="consult-phone-input">联系电话<text class="required"> *</text></label>
+              <label class="contact-label" for="consult-phone-input">手机号<text class="required"> *</text></label>
               <input
                 id="consult-phone-input"
                 class="row-input field-control {{focusedField === 'phone' ? 'field-active' : ''}} {{invalidField === 'phone' ? 'field-invalid' : ''}}"
@@ -162,12 +162,12 @@
                 bindinput="input"
                 bindfocus="focusField"
                 bindblur="blurField"
-                placeholder="填写电话号码"
+                placeholder="填写 11 位大陆手机号"
                 placeholder-class="field-placeholder"
                 maxlength="24"
                 disabled="{{retryPending}}"
                 cursor-spacing="24"
-                aria-label="联系电话，必填"
+                aria-label="手机号，必填"
               />
             </view>
           </view>

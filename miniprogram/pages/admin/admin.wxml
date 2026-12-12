@@ -428,7 +428,7 @@
               <image class="entry-arrow" src="/assets/icons/arrow.svg" mode="aspectFit" aria-hidden="{{true}}" />
             </button>
             <view wx:if="{{section === 'case'}}" class="content-card-footer">
-              <text class="content-card-order">{{item.sort < 0 ? '已置顶在列表最前' : item.sort > 0 ? '展示序号 ' + item.sort + ' · 越小越靠前' : '默认顺序 · 按最近更新'}}</text>
+              <text class="content-card-order">{{item.sort < 0 ? '已置顶在列表最前' : '展示序号 ' + item.sort + ' · 赞数相同时生效'}}</text>
               <view class="content-card-actions">
                 <button wx:if="{{item.published}}" size="mini" class="link content-action-btn" data-id="{{item.id}}" bindtap="openContentDetail">查看</button>
                 <button size="mini" class="link content-action-btn {{item.sort < 0 ? 'is-pinned' : ''}}"

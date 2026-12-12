@@ -176,7 +176,7 @@ Component({
           { kind, active },
           true,
         )
-        if (kind === 'favorite') markUpdated('favorites')
+        markUpdated(kind === 'favorite' ? 'favorites' : 'caseLikes')
         if (!state(this).disposed) this.setData({ activity })
       } catch (e) {
         notify(e)

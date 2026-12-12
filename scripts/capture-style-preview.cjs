@@ -402,12 +402,20 @@ async function connect() {
                   failures.push('admin order textarea inner padding collapsed');
               }
             }
+            if(${JSON.stringify(name)}==='catalog-content'){
+              const likes=[...document.querySelectorAll('.case-like-badge')].map(el=>el.textContent.trim());
+              if(likes.join(',')!=='999+,999,0') failures.push('incorrect case like counts');
+            }
+            if(document.querySelector('.fabric-card .case-like-badge')) failures.push('like badge on fabric');
             for(const card of document.querySelectorAll('.case-card')){
               const bounds=card.getBoundingClientRect();
               const wrap=card.querySelector('.image-wrap');
               const frame=wrap.getBoundingClientRect();
               const meta=card.querySelector('.case-meta').getBoundingClientRect();
               const photo=wrap.querySelector('.cover');
+              const badge=wrap.querySelector('.case-like-badge')?.getBoundingClientRect();
+              if(badge && (badge.left<frame.left || badge.right>frame.right || badge.top<frame.top || badge.bottom>frame.bottom))
+                failures.push('case like badge clipped');
               if(Math.abs(frame.width/frame.height-4/3)>0.03||Math.abs(frame.left-bounds.left)>2||
                 Math.abs(bounds.right-frame.right)>2||Math.abs(frame.top-bounds.top)>2) failures.push('case photo frame');
               if(photo&&getComputedStyle(photo).objectFit!=='cover') failures.push('case photo does not fill card');

@@ -12,7 +12,18 @@ import {
   preparePhotoPreviews,
   savePublicImage,
 } from '../../services/api'
-import { InquiryLocation, Media, Settings, Order, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, normalizeShopName, validPhone } from '../../services/models'
+import {
+  InquiryLocation,
+  Media,
+  Order,
+  Settings,
+  defaultSettings,
+  imageLinksNeedRefresh,
+  inquiryMobileError,
+  maxConsultationPhotos,
+  normalizeInquiryMobile,
+  normalizeShopName,
+} from '../../services/models'
 import { chooseInquiryLocation } from '../../services/inquiry-location'
 import { screenLayout } from '../../utils/layout'
 import { dataVersion, markUpdated } from '../../services/updates'
@@ -484,8 +495,10 @@ Page({
     }
     if (this.data.settings.bookingStatus === 'paused' && !this.data.retryPending) return
     const f = this.data.form
+    const phone = normalizeInquiryMobile(f.phone)
+    // A draft awaiting confirmation may belong to an order saved before the mobile rule changed.
     const missing = !f.name.trim() ? ['name', '请填写您的称呼']
-      : !validPhone(f.phone) ? ['phone', '请填写有效的联系电话']
+      : !phone && !this.data.retryPending ? ['phone', inquiryMobileError]
       : !f.village.trim() && !f.location ? ['village', '请填写所在村镇或选择地图位置'] : null
     if (missing) {
       this.setData({ invalidField: missing[0], error: missing[1] })
@@ -514,7 +527,7 @@ Page({
           ...fields,
           needs,
           ...(location ? { location } : {}),
-          phone: f.phone.trim(),
+          phone: phone || f.phone.trim(),
           referenceId: this.data.reference.id || this.data.fabricReference.id,
           mediaIds: this.draftPhotoIds,
           requestKey,
@@ -552,7 +565,8 @@ Page({
       const status = (e as { status?: number }).status
       if (status && status >= 400 && status < 500 && status !== 408)
         this.setData({ retryPending: false })
-      this.setData({ error: message(e) })
+      const error = message(e)
+      this.setData({ error, invalidField: error === inquiryMobileError ? 'phone' : '' })
       this.saveDraft()
     } finally {
       if (this.active) {

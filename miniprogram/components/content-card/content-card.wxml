@@ -1,6 +1,6 @@
 <view class="item {{item.kind === 'fabric' ? 'fabric-card' : 'case-card'}}" bindtap="open"
   hover-class="item-pressed" role="link"
-  aria-label="查看{{item.title}}{{item.kind === 'fabric' ? '，' + (item.fabricCode || '未编号') + '，' + (item.available ? '可咨询' : '暂不可选') : ''}}">
+  aria-label="查看{{item.title}}{{item.kind === 'fabric' ? '，' + (item.fabricCode || '未编号') + '，' + (item.available ? '可咨询' : '暂不可选') : item.likeCount != null ? '，' + item.likeCount + ' 个赞' : ''}}">
   <view class="{{item.kind === 'fabric' ? 'fabric-stage' : 'case-stage'}}">
     <view class="image-wrap">
       <image
@@ -15,6 +15,10 @@
       />
       <view wx:else class="cover-placeholder">照片暂未显示</view>
       <text wx:if="{{item.kind !== 'fabric' && ((item.beforeImages && item.beforeImages.length) || (item.beforeMediaIds && item.beforeMediaIds.length))}}" class="case-compare-badge">前后对比</text>
+      <view wx:if="{{item.kind === 'case' && item.likeCount != null}}" class="case-like-badge" aria-hidden="true">
+        <image class="case-like-icon" src="/assets/icons/heart-active.svg" />
+        <text>{{item.likeCount > 999 ? '999+' : item.likeCount}}</text>
+      </view>
       <text wx:if="{{item.kind === 'fabric' && item.images.length && item.images[0].illustration && failedUrl !== (item.images[0].thumbnailUrl || item.images[0].url)}}"
         class="fabric-image-label">布料示意</text>
     </view>

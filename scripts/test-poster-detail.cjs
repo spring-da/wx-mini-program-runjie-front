@@ -37,13 +37,24 @@ global.Component = (value) => {
 function createMockCanvas() {
   const drawCalls = []
   const textCalls = []
+  const textPositions = []
+  const savedTransforms = []
+  let transform = { x: 0, y: 0, scaleX: 1 }
+  const textWidth = (text) => Array.from(text).reduce((w, char) => w + ({ 1: 3, 8: 9 }[char] || 7), 0)
   const canvas = {
     width: 0,
     height: 0,
     drawCalls,
     textCalls,
+    textPositions,
     getContext: () => ({
       setTransform() {},
+      translate(x, y) {
+        transform = { ...transform, x: transform.x + x * transform.scaleX, y: transform.y + y }
+      },
+      scale(x) {
+        transform = { ...transform, scaleX: transform.scaleX * x }
+      },
       fillRect() {},
       beginPath() {},
       moveTo() {},
@@ -53,16 +64,26 @@ function createMockCanvas() {
       fill() {},
       stroke() {},
       clip() {},
-      save() {},
-      restore() {},
+      save() {
+        savedTransforms.push(transform)
+      },
+      restore() {
+        transform = savedTransforms.pop()
+      },
       setLineDash() {},
-      fillText(text) {
+      fillText(text, x, y) {
         textCalls.push(String(text || ''))
+        textPositions.push({
+          text,
+          x: transform.x + x * transform.scaleX,
+          y: transform.y + y,
+          width: textWidth(text) * transform.scaleX,
+        })
       },
       drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) {
         drawCalls.push({ src: img.__src || '', dx, dy, dw, dh })
       },
-      measureText: (text) => ({ width: String(text || '').length * 7 }),
+      measureText: (text) => ({ width: textWidth(text) }),
     }),
     createImage() {
       const img = { width: 800, height: 600, onload: null, onerror: null, __src: '' }
@@ -76,6 +97,13 @@ function createMockCanvas() {
     },
   }
   return canvas
+}
+
+function getPhoneLine(canvas) {
+  const label = canvas.textPositions.find(({ text }) => text === '电话：')
+  assert.ok(label)
+  const glyphs = canvas.textPositions.filter((call) => call !== label && call.y === label.y)
+  return { label, glyphs, number: glyphs.map(({ text }) => text).join('') }
 }
 
 function createSelectorQuery() {
@@ -414,6 +442,9 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
     caseId: 'c_many',
     title: '奶油风七图案例',
     subtitle: '手工量体打版，全拆可洗',
+    phone: '138 0013 8000',
+    wechatId: shopSettings.wechatId,
+    serviceArea: shopSettings.serviceArea,
     beforeUrl: 'https://poster.test/api/media/before-many/file',
     images: [
       'https://poster.test/api/media/m1/file',
@@ -436,6 +467,14 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   assert.equal(lastCanvas.drawCalls.length, 2)
   assert.ok(lastCanvas.textCalls.includes('共 7 张实拍'))
   assert.ok(!lastCanvas.textCalls.includes('换套前'))
+  const phoneLine = getPhoneLine(lastCanvas)
+  assert.equal(phoneLine.number, '13800138000')
+  const centers = phoneLine.glyphs.map(({ x, width }) => x + width / 2)
+  assert.ok(centers.slice(1).every((x, index) => x - centers[index] === centers[1] - centers[0]))
+  const wechatLine = lastCanvas.textPositions.find(({ text }) => text === `微信：${shopSettings.wechatId}`)
+  assert.equal(wechatLine?.x, phoneLine.label.x)
+  assert.equal(wechatLine?.y, phoneLine.label.y + 18)
+  assert.ok(!lastCanvas.textCalls.includes(shopSettings.serviceArea))
 
   // 4b. Toggle to Before/After collage -> strictly 2 photos + 1 QR, generous vertical gap
   const dlBeforePair = downloads.length
@@ -451,6 +490,7 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   assert.ok(lastCanvas.textCalls.includes('换套后'))
   assert.ok(lastCanvas.textCalls.includes('换套前'))
   assert.ok(lastCanvas.textCalls.includes('共 7 张实拍'))
+  assert.equal(getPhoneLine(lastCanvas).number, phoneLine.number)
 
   // Select cover index 1 while in collage mode switches hero cleanly
   posterMany.selectCover({ currentTarget: { dataset: { index: 1 } } })
@@ -590,17 +630,23 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   wxacodeFails = true
   shareMenuCalls.length = 0
   shareMenuMode = 'success'
+  const formattedPhone = '+86 (010) 8888-8888 8888'
   const { inst: poster2 } = mountComponent('../miniprogram/components/share-poster/share-poster.ts', {
     visible: true,
     mode: 'shop',
     caseId: '',
     title: '闰姐的沙发衣橱',
+    phone: formattedPhone,
     coverUrl: '/assets/hero-cream-v1.jpg',
     wechatQrUrl: 'https://poster.test/api/media/qr/file',
   })
   await poster2.generate(true)
   await flush()
   assert.equal(poster2.data.qrKind, 'wechat')
+  const formattedLine = getPhoneLine(lastCanvas)
+  assert.equal(formattedLine.number, formattedPhone)
+  const lastGlyph = formattedLine.glyphs.at(-1)
+  assert.ok(lastGlyph.x + lastGlyph.width <= lastCanvas.drawCalls.at(-1).dx - 16)
   const albumBeforeWechatQr = savedAlbum.length
   await poster2.sharePoster()
   assert.equal(shareMenuCalls.length, 0, 'Personal WeChat QR skips Moments share menu')
@@ -618,6 +664,7 @@ const flush = () => new Promise((r) => setTimeout(r, 30))
   await flush()
   assert.equal(poster3.data.qrKind, '')
   assert.equal(poster3.data.posterPath, '/tmp/poster-out.png')
+  assert.ok(lastCanvas.textCalls.includes('按沙发实测尺寸一针一线定制'))
 
   // 7. Production OSS regression: url & thumbnailUrl fail wx.downloadFile (307 to OSS), while previewUrl succeeds
   wxacodeFails = false

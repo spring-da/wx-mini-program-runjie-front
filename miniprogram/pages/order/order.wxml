@@ -52,7 +52,7 @@
           <view class="supplement-field">
             <view class="label">联系电话</view>
             <input class="input" type="text" value="{{editPhone}}" bindinput="editPhoneInput"
-              maxlength="24" cursor-spacing="20" disabled="{{saving}}" aria-label="联系电话" />
+              placeholder="填写 11 位大陆手机号" maxlength="24" cursor-spacing="20" disabled="{{saving}}" aria-label="联系电话" />
           </view>
           <view class="supplement-field">
             <view class="label">所在村镇</view>

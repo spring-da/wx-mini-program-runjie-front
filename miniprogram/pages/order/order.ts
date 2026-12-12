@@ -12,7 +12,17 @@ import {
   savePublicImage,
 } from '../../services/api'
 import {
-  InquiryLocation, Media, Order, Settings, defaultSettings, imageLinksNeedRefresh, maxConsultationPhotos, normalizeShopName, presentInquiry, validPhone,
+  InquiryLocation,
+  Media,
+  Order,
+  Settings,
+  defaultSettings,
+  imageLinksNeedRefresh,
+  inquiryMobileError,
+  maxConsultationPhotos,
+  normalizeInquiryMobile,
+  normalizeShopName,
+  presentInquiry,
 } from '../../services/models'
 import { chooseInquiryLocation, openInquiryLocation, sameInquiryLocation } from '../../services/inquiry-location'
 import { markUpdated } from '../../services/updates'
@@ -216,15 +226,15 @@ Page({
     const { order, editPhone, editVillage, editNeeds, editLocation, newPhotos, editDirty, saving, uploading, choosingLocation } = this.data
     const base = this.editBase
     if (!base || !order?.canSupplement || !editDirty || saving || uploading || choosingLocation) return
-    const phone = editPhone.trim()
-    const phoneChanged = phone !== base.phone
+    const phoneChanged = editPhone.trim() !== base.phone
+    const phone = normalizeInquiryMobile(editPhone)
     const village = editVillage.trim()
     const villageChanged = village !== base.village
     const needs = editNeeds.trim()
     const needsChanged = needs !== (base.needs || '').trim()
     const locationChanged = !sameInquiryLocation(editLocation, base.location ?? null)
-    if (phoneChanged && !validPhone(phone)) {
-      this.setData({ editError: '请填写有效的联系电话' })
+    if (phoneChanged && !phone) {
+      this.setData({ editError: inquiryMobileError })
       return
     }
     if ((villageChanged || locationChanged) && !village && !editLocation) {

@@ -77,6 +77,8 @@ type PosterCanvasCtx = {
   textAlign: 'left' | 'right' | 'center' | 'start' | 'end'
   textBaseline: 'top' | 'hanging' | 'middle' | 'alphabetic' | 'ideographic' | 'bottom'
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void
+  translate(x: number, y: number): void
+  scale(x: number, y: number): void
   fillRect(x: number, y: number, w: number, h: number): void
   beginPath(): void
   moveTo(x: number, y: number): void
@@ -232,6 +234,33 @@ function wrapTextLines(
   }
   if (line) lines.push(line)
   return lines
+}
+
+function drawPhoneLine(ctx: PosterCanvasCtx, phone: string, x: number, y: number, maxWidth: number) {
+  const label = '电话：'
+  const labelWidth = ctx.measureText(label).width
+  const compact = phone.replace(/ /g, '')
+  const displayNumber = /^1\d{10}$/.test(compact) ? compact : phone
+  // Give every digit the same advance even when the canvas font has proportional figures.
+  const digitAdvance = Math.ceil(
+    Math.max(...Array.from('0123456789', (digit) => ctx.measureText(digit).width)),
+  )
+  const glyphs = Array.from(displayNumber, (char) => {
+    const width = ctx.measureText(char).width
+    return { char, width, advance: /\d/.test(char) ? digitAdvance : width }
+  })
+  const numberWidth = glyphs.reduce((width, glyph) => width + glyph.advance, 0)
+
+  ctx.fillText(label, x, y)
+  ctx.save()
+  ctx.translate(x + labelWidth, y)
+  ctx.scale(Math.min(1, (maxWidth - labelWidth) / numberWidth), 1)
+  let offset = 0
+  for (const { char, width, advance } of glyphs) {
+    ctx.fillText(char, offset + (advance - width) / 2, 0)
+    offset += advance
+  }
+  ctx.restore()
 }
 
 function loadCanvasImage(
@@ -857,15 +886,19 @@ Component({
       ctx.font = '400 11px sans-serif'
       ctx.fillStyle = '#786D63'
       let infoY = qrBoxY + 25
+      const phone = this.data.phone.trim().replace(/\s+/g, ' ')
+      if (phone) {
+        drawPhoneLine(ctx, phone, padX, infoY, infoW)
+        infoY += 18
+      }
       const infoRows: string[] = []
-      if (this.data.phone) infoRows.push('电话：' + this.data.phone)
       if (this.data.wechatId) infoRows.push('微信：' + this.data.wechatId)
       if (hasServiceArea(this.data.serviceArea)) {
         infoRows.push(this.data.serviceArea)
-      } else if (infoRows.length === 0) {
+      } else if (!phone && infoRows.length === 0) {
         infoRows.push('按沙发实测尺寸一针一线定制')
       }
-      for (const row of infoRows.slice(0, 2)) {
+      for (const row of infoRows.slice(0, phone ? 1 : 2)) {
         const line = wrapTextLines(ctx, row, infoW, 1)[0]
         if (line) {
           ctx.fillText(line, padX, infoY)

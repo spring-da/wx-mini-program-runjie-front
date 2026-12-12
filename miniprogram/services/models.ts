@@ -184,6 +184,7 @@ export interface Content {
   available: boolean
   published: boolean
   sort: number
+  likeCount?: number
   mediaIds: string[]
   beforeMediaIds: string[]
   images: Media[]
@@ -370,6 +371,15 @@ export const maxConsultationPhotos = 6
 export function validPhone(phone: string): boolean {
   const trimmed = phone.trim()
   return /^[0-9+() -]{6,24}$/.test(trimmed) && trimmed.replace(/\D/g, '').length >= 6
+}
+
+export const inquiryMobileError = '请输入有效的 11 位中国大陆手机号'
+
+export function normalizeInquiryMobile(phone: string): string {
+  const trimmed = phone.trim()
+  if (trimmed.length > 24) return ''
+  const match = /^(?:(?:\+86|0086)[ -]*)?(1[3-9](?:[ -]*[0-9]){9})$/.exec(trimmed)
+  return match ? match[1].replace(/[ -]/g, '') : ''
 }
 
 export function imageLinksNeedRefresh(urls: string[], withinSeconds = 60): boolean {

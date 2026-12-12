@@ -719,7 +719,14 @@ const variants = [
   ['index-error', 'index', { error: '暂时无法加载，请稍后再试' }],
   ['index-modern', 'index', { heroIndex: 1 }],
   ['index-retro', 'index', { heroIndex: 2 }],
-  ['catalog-content', 'catalog', { items: cases, hasMore: true, nextOffset: cases.length }],
+  ['catalog-content', 'catalog', {
+    items: [
+      { ...cases[0], likeCount: 1000 },
+      { ...cases[1], likeCount: 999 },
+      { ...cases[0], id: 'preview-zero', likeCount: 0 },
+    ],
+    hasMore: true, nextOffset: 3,
+  }],
   ['catalog-filter', 'catalog', { sheet: 'filter', draftCategory: '三人', styles: caseStyles }],
   ...(realCases.length
     ? [

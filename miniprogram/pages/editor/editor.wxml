@@ -202,7 +202,7 @@
               <input class="input" value="{{sortText}}" data-field="sort" bindinput="input" maxlength="11"
                 bindkeyboardheightchange="keyboardChange" bindfocus="fieldFocus" bindblur="fieldBlur" disabled="{{busy}}" aria-label="展示顺序" />
               <view wx:if="{{errorField === 'sort'}}" class="manage-error">{{error}}</view>
-              <view wx:else class="help">数字越小越靠前。</view>
+              <view wx:else class="help">{{form.kind === 'case' ? '置顶案例优先，其余按点赞数从高到低展示。点赞数相同时，序号越小越靠前。' : '数字越小越靠前。'}}</view>
             </view>
           </view>
         </view>

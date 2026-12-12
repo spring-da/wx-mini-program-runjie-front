@@ -58,6 +58,28 @@
   font-weight: 500;
   line-height: 14px;
 }
+.case-like-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.94);
+  box-shadow: 0 1px 4px rgba(48, 35, 25, 0.14);
+  color: #49362c;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.case-like-icon {
+  width: 13px;
+  height: 13px;
+}
 .case-card .cover,
 .case-card .cover-placeholder {
   position: absolute;
